@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BellRing, CheckCircle2, Copy, Cpu, Download, Flag, GitCompare, Heart, History, Info, Package, PlayCircle, Share2, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import {
+  BellRing, CheckCircle2, Copy, Cpu, Download, Flag, GitCompare, HardDrive,
+  Heart, History, Info, Package, PlayCircle, RefreshCw, Share2, ShieldCheck, Sparkles, Star,
+} from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -19,7 +22,7 @@ const FALLBACK_IMG = '/nexmod-logo.png';
 
 export const AppDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { apps, categories, reviews, favorites, follows, compareIds, toggleFavorite, toggleFollowApp, toggleCompare, recordDownload, addReview, submitReport } = useStore();
+  const { apps, categories, reviews, favorites, follows, compareIds, downloadHistory, toggleFavorite, toggleFollowApp, toggleCompare, recordDownload, addReview, submitReport } = useStore();
   const { currentUser, accessToken } = useAuth();
   const { showToast } = useToast();
 
@@ -36,8 +39,15 @@ export const AppDetailsPage: React.FC = () => {
   const [downloading, setDownloading] = useState(false);
 
   const category = categories.find((c) => c.id === app?.categoryId);
+  const subCategory = categories.find((c) => c.id === app?.subcategoryId);
   const appReviews = useMemo(() => (app ? reviews.filter((r) => r.appId === app.id) : []), [reviews, app]);
-  const similarApps = useMemo(() => (app ? apps.filter((a) => a.id !== app.id && a.status === 'PUBLISHED' && a.categoryId === app.categoryId).slice(0, 6) : []), [apps, app]);
+
+  const similarApps = useMemo(() => {
+    if (!app) return [];
+    const sameCat = apps.filter((a) => a.id !== app.id && a.status === 'PUBLISHED' && a.categoryId === app.categoryId);
+    const sameType = apps.filter((a) => a.id !== app.id && a.status === 'PUBLISHED' && a.appType === app.appType && a.categoryId !== app.categoryId);
+    return [...sameCat, ...sameType].slice(0, 6);
+  }, [apps, app]);
 
   const ratingBars = useMemo(() => {
     const total = appReviews.length || 1;
@@ -56,12 +66,12 @@ export const AppDetailsPage: React.FC = () => {
   const isFav = favorites.includes(app.id);
   const isFollowed = follows.includes(app.id);
   const isCompared = compareIds.includes(app.id);
+  const prevDl = downloadHistory.find((d) => d.appId === app.id);
+  const hasUpdate = Boolean(prevDl && prevDl.versionName !== activeVer.versionName);
 
   const handleShare = async () => {
     const shareData = { title: app.name, text: app.shortDescription, url: window.location.href };
-    if (navigator.share) {
-      try { await navigator.share(shareData); return; } catch {}
-    }
+    if (navigator.share) { try { await navigator.share(shareData); return; } catch {} }
     navigator.clipboard?.writeText(window.location.href);
     showToast('تم نسخ رابط التطبيق للمشاركة!', 'success');
   };
@@ -90,8 +100,8 @@ export const AppDetailsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-7 pb-16 md:pb-0 animate-fade-in min-w-0">
-      {/* Native Store App Header Card */}
+    <div className="space-y-6 pb-20 md:pb-0 animate-fade-in min-w-0">
+      {/* App Header Card */}
       <div className="glass-panel rounded-[2rem] overflow-hidden shadow-glass border-white/10">
         <div className="relative h-44 sm:h-60 overflow-hidden">
           <img src={app.coverUrl || app.iconUrl} alt={app.name} onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }}
@@ -111,32 +121,38 @@ export const AppDetailsPage: React.FC = () => {
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
                 <h1 className="text-xl sm:text-3xl font-extrabold break-words">{app.name}</h1>
-                {category && <Badge>{category.nameAr}</Badge>}
-                {app.isMod && <Badge tone="amber">MOD</Badge>}
-                {app.isEditorsChoice && <Badge tone="emerald">مختار</Badge>}
-                {app.linkStatus === 'BROKEN' && <Badge tone="rose">تحت الصيانة</Badge>}
+                <Badge tone={app.appType === 'GAME' ? 'emerald' : 'brand'}>{app.appType === 'GAME' ? 'لعبة' : 'تطبيق'}</Badge>
+                {app.isMod && <Badge tone="amber">MOD معدل</Badge>}
+                {category && <Link to={`/category/${category.slug}`}><Badge tone="slate">{category.nameAr}</Badge></Link>}
+                {subCategory && <Link to={`/category/${subCategory.slug}`}><Badge tone="slate">{subCategory.nameAr}</Badge></Link>}
               </div>
               <p className="text-xs sm:text-sm font-bold text-brand-400 truncate">{app.developerName}</p>
               <p className="text-xs text-slate-400 line-clamp-2 break-words">{app.shortDescription}</p>
             </div>
           </div>
 
+          {/* Secure Download Center Controls */}
           <div className="flex flex-col gap-2.5 shrink-0">
             <div className="flex flex-wrap items-center gap-2">
-              <Button size="lg" className="flex-1 sm:flex-initial" loading={downloading} disabled={app.isDownloadDisabled} onClick={handleDownload} icon={<Download className="w-5 h-5" />}>
-                {app.isDownloadDisabled ? 'معطّل' : `تثبيت ${activeVer.format} (${activeVer.sizeLabel})`}
+              <Button size="lg" className="flex-1 sm:flex-initial" loading={downloading} disabled={app.isDownloadDisabled} onClick={handleDownload}
+                icon={hasUpdate ? <RefreshCw className="w-5 h-5" /> : <Download className="w-5 h-5" />}>
+                {app.isDownloadDisabled ? 'معطّل' : hasUpdate ? `تحديث الآن (${activeVer.sizeLabel})` : `تثبيت ${activeVer.format} (${activeVer.sizeLabel})`}
               </Button>
               <Button variant="secondary" onClick={() => { toggleFavorite(app.id); showToast(isFav ? 'أُزيل من المفضلة' : 'أُضيف للمفضلة', 'info'); }}
                 icon={<Heart className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />} aria-label="المفضلة" />
               <Button variant="secondary" onClick={() => { toggleFollowApp(app.id); showToast(isFollowed ? 'تم إلغاء المتابعة' : 'سيصلك إشعار عند التحديث!', 'info'); }}
-                icon={<BellRing className={`w-4 h-4 ${isFollowed ? 'text-emerald-400' : ''}`} />}>
-                <span className="hidden sm:inline">{isFollowed ? 'متابع' : 'متابعة'}</span>
-              </Button>
+                icon={<BellRing className={`w-4 h-4 ${isFollowed ? 'text-emerald-400' : ''}`} />} aria-label="متابعة التحديثات" />
               <Button variant="secondary" onClick={() => { const r = toggleCompare(app.id); showToast(r.error || (isCompared ? 'أُزيل من المقارنة' : 'أُضيف للمقارنة'), r.error ? 'error' : 'info'); }}
                 icon={<GitCompare className="w-4 h-4" />} aria-label="مقارنة" />
               <Button variant="secondary" onClick={handleShare} icon={<Share2 className="w-4 h-4" />} aria-label="مشاركة" />
               <Button variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="w-4 h-4 text-rose-500" />} aria-label="إبلاغ" />
             </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-white/5 text-[11px] text-slate-300">
+              <span className="inline-flex items-center gap-1 text-emerald-400 font-bold"><ShieldCheck className="w-3.5 h-3.5" /> ملف مفحوص وآمن</span>
+              <span className="inline-flex items-center gap-1 text-slate-400"><HardDrive className="w-3.5 h-3.5" /> {activeVer.mirrorUrl ? 'رابط CDN مباشر' : 'خادم NEXMOD السريع'}</span>
+            </div>
+
             {dlProgress > 0 && (
               <div className="space-y-1">
                 <div className="w-full h-2 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-gradient-to-r from-brand-500 to-emerald-400 transition-all duration-300" style={{ width: `${dlProgress}%` }} /></div>
@@ -149,10 +165,20 @@ export const AppDetailsPage: React.FC = () => {
         <div className="grid grid-cols-2 sm:grid-cols-4 border-t border-white/10 divide-x divide-x-reverse divide-white/10 text-center">
           <div className="p-3.5"><p className="text-[11px] text-slate-400">التقييم</p><p className="font-extrabold text-base flex items-center justify-center gap-1">{app.ratingAvg.toFixed(1)}<Star className="w-4 h-4 text-amber-400 fill-amber-400" /></p></div>
           <div className="p-3.5"><p className="text-[11px] text-slate-400">التنزيلات</p><p className="font-extrabold text-base">{formatDownloads(app.downloadsCount)}</p></div>
-          <div className="p-3.5"><p className="text-[11px] text-slate-400">الإصدار</p><p className="font-extrabold text-base truncate px-1">{activeVer.versionName}</p></div>
-          <div className="p-3.5"><p className="text-[11px] text-slate-400">التحديث</p><p className="font-bold text-xs sm:text-sm mt-0.5">{formatDateAr(app.updatedAt)}</p></div>
+          <div className="p-3.5"><p className="text-[11px] text-slate-400">الإصدار</p><p className="font-extrabold text-base truncate px-1">v{activeVer.versionName}</p></div>
+          <div className="p-3.5"><p className="text-[11px] text-slate-400">آخر تحديث</p><p className="font-bold text-xs sm:text-sm mt-0.5">{formatDateAr(app.updatedAt)}</p></div>
         </div>
       </div>
+
+      {activeVer.format === 'XAPK' && (
+        <GlassCard className="border-emerald-500/30 bg-emerald-500/5 flex items-start gap-3">
+          <Info className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="min-w-0 text-xs sm:text-sm">
+            <h3 className="font-extrabold text-emerald-400">طريقة تثبيت ملفات XAPK (ألعاب بملفات OBB)</h3>
+            <p className="text-slate-300 mt-1">بعد انتهاء التحميل، افتح الملف عبر تطبيق مثبّت XAPK أو ZArchiver وسيتم تثبيت اللعبة ونقل بياناتها تلقائياً.</p>
+          </div>
+        </GlassCard>
+      )}
 
       {app.isMod && app.modFeatures && app.modFeatures.length > 0 && (
         <GlassCard className="border-amber-500/30 bg-amber-500/5 space-y-3">
@@ -193,7 +219,7 @@ export const AppDetailsPage: React.FC = () => {
           </GlassCard>
 
           <GlassCard className="space-y-3">
-            <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2"><History className="w-5 h-5 text-brand-400" /> الإصدارات المتاحة</h2>
+            <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2"><History className="w-5 h-5 text-brand-400" /> الإصدارات المتاحة ({allVersions.length})</h2>
             <div className="space-y-2.5">
               {allVersions.map((ver) => (
                 <div key={ver.id} onClick={() => setSelectedVerId(ver.id)} className={`p-3.5 rounded-2xl border cursor-pointer transition-colors ${activeVer.id === ver.id ? 'border-brand-500 bg-brand-500/15' : 'border-white/10 hover:bg-white/5'}`}>
@@ -211,7 +237,12 @@ export const AppDetailsPage: React.FC = () => {
         <GlassCard className="space-y-3 h-fit min-w-0">
           <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-500" /> المواصفات التقنية</h2>
           <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
-            {app.packageName && <li className="flex items-center justify-between gap-2 min-w-0"><span className="flex items-center gap-2 min-w-0"><Package className="w-4 h-4 text-brand-400 shrink-0" /><span className="break-all">{app.packageName}</span></span><button onClick={() => { navigator.clipboard?.writeText(app.packageName!); showToast('تم نسخ اسم الحزمة', 'info'); }} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0" aria-label="نسخ"><Copy className="w-3.5 h-3.5" /></button></li>}
+            {app.packageName && (
+              <li className="flex items-center justify-between gap-2 min-w-0">
+                <span className="flex items-center gap-2 min-w-0"><Package className="w-4 h-4 text-brand-400 shrink-0" /><span className="break-all">{app.packageName}</span></span>
+                <button onClick={() => { navigator.clipboard?.writeText(app.packageName!); showToast('تم نسخ اسم الحزمة', 'info'); }} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0" aria-label="نسخ"><Copy className="w-3.5 h-3.5" /></button>
+              </li>
+            )}
             {app.abiArch && <li className="flex items-center gap-2"><Cpu className="w-4 h-4 text-brand-400 shrink-0" /><span>{app.abiArch}</span></li>}
             {app.requirements.map((req, idx) => <li key={idx} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /><span>{req}</span></li>)}
             <li className="text-xs pt-2 break-all">SHA-256: {activeVer.sha256Checksum}</li>
@@ -285,7 +316,7 @@ export const AppDetailsPage: React.FC = () => {
           </div>
         </div>
         <Button size="sm" loading={downloading} disabled={app.isDownloadDisabled} onClick={handleDownload} icon={<Download className="w-3.5 h-3.5" />}>
-          تثبيت
+          {hasUpdate ? 'تحديث' : 'تثبيت'}
         </Button>
       </div>
 

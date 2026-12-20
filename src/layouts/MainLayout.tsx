@@ -69,17 +69,17 @@ export const MainLayout: React.FC = () => {
           {currentUser && (
             <nav className="hidden lg:flex items-center gap-1">
               {[
-                { to: '/', label: 'الرئيسية', end: true },
-                { to: '/explore?tab=apps', label: 'التطبيقات' },
-                { to: '/explore?tab=games', label: 'الألعاب' },
-                { to: '/explore?tab=mod-apps', label: 'MOD APK' },
-                { to: '/explore?tab=mod-games', label: 'MOD Games' },
-                { to: '/categories', label: 'التصنيفات' },
+                { to: '/', label: 'الرئيسية', active: location.pathname === '/' },
+                { to: '/explore?tab=apps', label: 'التطبيقات', active: location.pathname === '/explore' && location.search.includes('tab=apps') },
+                { to: '/explore?tab=games', label: 'الألعاب', active: location.pathname === '/explore' && location.search.includes('tab=games') },
+                { to: '/explore?tab=mod-apps', label: 'MOD APK', active: location.pathname === '/explore' && location.search.includes('tab=mod-apps') },
+                { to: '/explore?tab=mod-games', label: 'MOD Games', active: location.pathname === '/explore' && location.search.includes('tab=mod-games') },
+                { to: '/categories', label: 'التصنيفات', active: location.pathname.startsWith('/categor') },
               ].map((item) => (
-                <NavLink key={item.to} to={item.to} end={item.end}
-                  className={({ isActive }) => `px-3 py-2 rounded-xl text-xs font-bold transition-colors ${isActive ? 'bg-brand-500/20 text-brand-500' : 'text-slate-700 dark:text-slate-300 hover:bg-white/5'}`}>
+                <Link key={item.to} to={item.to}
+                  className={`px-3 py-2 rounded-xl text-xs font-bold transition-colors ${item.active ? 'bg-brand-500/20 text-brand-400' : 'text-slate-700 dark:text-slate-300 hover:bg-white/5'}`}>
                   {item.label}
-                </NavLink>
+                </Link>
               ))}
             </nav>
           )}
@@ -127,7 +127,7 @@ export const MainLayout: React.FC = () => {
               </select>
             )}
             <Link to={currentUser ? '/profile' : '/login'} className="p-1 rounded-2xl hover:bg-white/10">
-              {currentUser ? <img src={currentUser.avatarUrl} alt={currentUser.name} className="w-8 h-8 rounded-xl object-cover ring-2 ring-brand-500/40" />
+              {currentUser ? <img src={currentUser.avatarUrl} alt={currentUser.name} onError={(e) => { e.currentTarget.src = '/nexmod-logo.png'; }} className="w-8 h-8 rounded-xl object-cover ring-2 ring-brand-500/40" />
                 : <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center"><UserIcon className="w-4 h-4" /></div>}
             </Link>
           </div>
@@ -136,15 +136,13 @@ export const MainLayout: React.FC = () => {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-5"><Outlet /></main>
 
-      
-
       {currentUser && (
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel rounded-t-3xl border-t border-white/15 shadow-glass grid grid-cols-5 py-1.5 px-2">
           {[
-            { to: '/', icon: Home, label: 'الرئيسية', match: (p: string, s: string) => p === '/' && !s },
+            { to: '/', icon: Home, label: 'الرئيسية', match: (p: string) => p === '/' },
             { to: '/explore?tab=apps', icon: Smartphone, label: 'التطبيقات', match: (p: string, s: string) => p === '/explore' && s.includes('tab=apps') },
             { to: '/explore?tab=games', icon: Gamepad2, label: 'الألعاب', match: (p: string, s: string) => p === '/explore' && s.includes('tab=games') },
-            { to: '/explore?tab=mod-games', icon: Flame, label: 'MOD', match: (p: string, s: string) => p === '/explore' && s.includes('mod') },
+            { to: '/explore?tab=mods', icon: Flame, label: 'MOD', match: (p: string, s: string) => p === '/explore' && s.includes('mod') },
             { to: '/profile', icon: UserIcon, label: 'حسابي', match: (p: string) => p === '/profile' || p === '/admin' || p === '/developer' },
           ].map((item) => {
             const active = item.match(location.pathname, location.search);
