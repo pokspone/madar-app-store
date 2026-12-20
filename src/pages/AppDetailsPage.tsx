@@ -53,7 +53,7 @@ export const AppDetailsPage: React.FC = () => {
       const url = await storageService.getSignedDownloadUrl(app.id, activeVer.id, activeVer.downloadUrl, accessToken);
       if (!isLiveMode) recordDownload(app.id);
       if (url.startsWith('http')) {
-        window.open(url, '_blank', 'noopener,noreferrer');
+        const a=document.createElement('a');a.href=url;a.target='_self';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
         showToast(`بدأ تحميل ${app.name} (${activeVer.format})!`, 'success');
       } else {
         showToast(`تم تجهيز التحميل: ${activeVer.format} (${activeVer.versionName})`, 'success');

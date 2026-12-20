@@ -310,7 +310,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (isLiveMode) {
       httpRequest<{ downloadUrl: string }>(`/api/apps/${appId}/download`, {
         method: 'POST', token: accessToken, body: JSON.stringify({ versionId: app.currentVersion.id }),
-      }).then((res) => { if (res.downloadUrl && res.downloadUrl !== '#') window.open(res.downloadUrl, '_blank', 'noopener,noreferrer'); }).catch(() => {});
+      }).then((res) => { if (res.downloadUrl && res.downloadUrl !== '#') { const a = document.createElement('a'); a.href = res.downloadUrl; a.target = '_self'; document.body.appendChild(a); a.click(); a.remove(); } }).catch(() => {});
     }
   };
 

@@ -55,7 +55,7 @@ export const DeveloperPortalPage: React.FC = () => {
     return (
       <div className="max-w-xl mx-auto py-8 animate-fade-in">
         <GlassCard className="space-y-5">
-          <h1 className="text-2xl font-extrabold">التسجيل كمطور في مَدَار</h1>
+          <h1 className="text-2xl font-extrabold">التسجيل كمطور في NEXMOD</h1>
           {devProfile?.status === 'PENDING' ? <Badge tone="amber">طلبك قيد المراجعة الإدارية حالياً</Badge> : (
             <form onSubmit={(e) => { e.preventDefault(); applyAsDeveloper({ userId: currentUser.id, studioName, supportEmail, bio }); showToast('تم إرسال طلبك للمراجعة الإدارية.', 'success'); }} className="space-y-4">
               <input required value={studioName} onChange={(e) => setStudioName(e.target.value)} placeholder="اسم الاستوديو أو المطور" className="w-full rounded-xl p-3 text-sm bg-slate-100 dark:bg-obsidian-850 border border-white/10" />

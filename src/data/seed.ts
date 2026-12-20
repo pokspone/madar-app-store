@@ -4,7 +4,7 @@ import {
 } from '@/types/domain';
 
 export const INITIAL_SETTINGS: StoreSettings = {
-  storeName: 'مَدَار | MADAR',
+  storeName: 'NEXMOD STORE',
   tagline: 'متجر التطبيقات العربي الفاخر والأكثر أماناً',
   primaryColor: '#6366f1',
   defaultTheme: 'dark',

@@ -1,0 +1,14 @@
+{
+  "name": "NEXMOD STORE",
+  "short_name": "NEXMOD",
+  "description": "Your Apps. Your Games. Your World.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07060d",
+  "theme_color": "#7c3aed",
+  "icons": [
+    { "src": "/nexmod-logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/nexmod-logo.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

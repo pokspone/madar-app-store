@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/Button';
 import { useToast } from '@/context/ToastContext';
 
 export const AboutPage: React.FC = () => (
-  <GlassCard className="space-y-4 max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">عن متجر مَدَار</h1><p className="text-sm leading-7 text-slate-400">منصة مَدَار متجر تطبيقات مستقل يركز على تجربة عربية وعالمية فاخرة ومراجعة أمنية صارمة.</p></GlassCard>
+  <GlassCard className="space-y-4 max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">عن NEXMOD STORE</h1><p className="text-sm leading-7 text-slate-400">منصة مَدَار متجر تطبيقات مستقل يركز على تجربة عربية وعالمية فاخرة ومراجعة أمنية صارمة.</p></GlassCard>
 );
 export const PrivacyPolicyPage: React.FC = () => (
   <GlassCard className="space-y-4 max-w-3xl mx-auto"><h1 className="text-3xl font-extrabold">سياسة الخصوصية</h1><p className="text-sm leading-7 text-slate-400">نلتزم بحماية بيانات المستخدمين والتحكم الكامل في الخصوصية من الملف الشخصي.</p></GlassCard>
