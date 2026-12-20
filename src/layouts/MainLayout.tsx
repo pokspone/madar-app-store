@@ -46,7 +46,7 @@ export const MainLayout: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex flex-col pb-24 md:pb-0">
+    <div className="min-h-screen w-full overflow-x-clip flex flex-col pb-24 md:pb-6">
       <header className="sticky top-0 z-40 glass-panel border-b border-slate-200/70 dark:border-white/10">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2.5">
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
@@ -136,21 +136,10 @@ export const MainLayout: React.FC = () => {
 
       <main className="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 py-5"><Outlet /></main>
 
-      <footer className="hidden md:block border-t border-white/10 mt-12 py-6 text-xs text-slate-400">
-        <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-          <p>© {new Date().getFullYear()} NEXMOD STORE — Your Apps. Your Games. Your World.</p>
-          <div className="flex items-center gap-5">
-            <Link to="/about" className="hover:text-brand-400">عن المتجر</Link>
-            <Link to="/faq" className="hover:text-brand-400">الأسئلة الشائعة</Link>
-            <Link to="/privacy" className="hover:text-brand-400">الخصوصية</Link>
-            <Link to="/terms" className="hover:text-brand-400">الشروط</Link>
-            <Link to="/support" className="hover:text-brand-400">الدعم</Link>
-          </div>
-        </div>
-      </footer>
+      
 
       {currentUser && (
-        <nav className="md:hidden fixed bottom-2 inset-x-3 z-40 glass-panel rounded-3xl border border-white/15 shadow-glass grid grid-cols-5 py-1.5 px-1">
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel rounded-t-3xl border-t border-white/15 shadow-glass grid grid-cols-5 py-1.5 px-2">
           {[
             { to: '/', icon: Home, label: 'الرئيسية', match: (p: string, s: string) => p === '/' && !s },
             { to: '/explore?tab=apps', icon: Smartphone, label: 'التطبيقات', match: (p: string, s: string) => p === '/explore' && s.includes('tab=apps') },

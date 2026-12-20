@@ -30,13 +30,14 @@ const NexmodBrandHeader: React.FC<{ title: string; subtitle: string }> = ({ titl
 };
 
 export const LoginPage: React.FC = () => {
-  const { currentUser, loginWithEmail } = useAuth();
+  const { currentUser, authLoading, loginWithEmail } = useAuth();
   const [email, setEmail] = useState(isLiveMode ? '' : 'user@madar.app');
   const [password, setPassword] = useState(isLiveMode ? '' : '12345678');
   const [loading, setLoading] = useState(false);
   const { showToast } = useToast();
   const navigate = useNavigate();
 
+  if (authLoading) return null;
   if (currentUser) return <Navigate to="/" replace />;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,12 +68,13 @@ export const LoginPage: React.FC = () => {
 };
 
 export const RegisterPage: React.FC = () => {
-  const { currentUser, registerAccount } = useAuth();
+  const { currentUser, authLoading, registerAccount } = useAuth();
   const [name, setName] = useState(''); const [username, setUsername] = useState('');
   const [email, setEmail] = useState(''); const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const { settings } = useStore(); const { showToast } = useToast(); const navigate = useNavigate();
 
+  if (authLoading) return null;
   if (currentUser) return <Navigate to="/" replace />;
   if (!settings.allowPublicRegistration) return <GlassCard className="max-w-md mx-auto my-12 text-center"><h1 className="text-xl font-bold">التسجيل متوقف مؤقتاً</h1></GlassCard>;
 

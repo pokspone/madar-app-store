@@ -30,7 +30,7 @@ export const NotificationBell: React.FC = () => {
       {open && (
         <>
           <div className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] md:bg-transparent md:backdrop-blur-none" onClick={() => setOpen(false)} />
-          <div className="fixed inset-x-3 top-18 md:absolute md:inset-x-auto md:left-0 md:top-auto md:mt-2 md:w-96 glass-panel rounded-3xl shadow-glass border border-white/15 p-4 z-50 animate-slide-up max-h-[75vh] flex flex-col">
+          <div className="fixed inset-x-3 top-[72px] md:absolute md:inset-x-auto md:left-0 md:top-auto md:mt-2 md:w-96 glass-panel rounded-3xl shadow-glass border border-white/15 p-4 z-50 animate-slide-up max-h-[75vh] flex flex-col">
             <div className="flex items-center justify-between pb-3 mb-2 border-b border-white/10 gap-2">
               <span className="font-extrabold text-sm">مركز الإشعارات ({unread})</span>
               <div className="flex items-center gap-2">

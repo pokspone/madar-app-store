@@ -8,9 +8,7 @@
     font-family: 'Cairo', 'Plus Jakarta Sans', sans-serif;
     background-color: var(--surface-bg);
     color: var(--text-primary);
-    overflow-x: hidden;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: contain;
   }
   button, a, nav { user-select: none; -webkit-user-select: none; }
 }

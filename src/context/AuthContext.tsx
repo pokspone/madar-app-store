@@ -8,6 +8,7 @@ import { safeGetJson, safeGetString, safeRemove, safeSetJson, safeSetString } fr
 
 interface AuthContextValue {
   currentUser: User | null;
+  authLoading: boolean;
   accessToken: string | null;
   users: User[];
   isAuthenticated: boolean;
@@ -30,38 +31,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [activeUserId, setActiveUserId] = useState<string | null>(() => (isLiveMode ? null : (safeGetString(STORAGE_SESSION_KEY) ?? 'usr-user-1')));
   const [liveUser, setLiveUser] = useState<User | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isLiveMode);
 
   useEffect(() => {
-    if (!isLiveMode || !supabase) return;
+    if (!isLiveMode || !supabase) { setAuthLoading(false); return; }
     const client = supabase;
 
     const loadProfile = async (uid: string, email: string) => {
       const { data } = await client.from('users').select('*').eq('id', uid).maybeSingle();
       if (data) {
         setLiveUser({
-          id: data.id,
-          name: data.name,
-          username: data.username,
-          email: data.email || email,
+          id: data.id, name: data.name, username: data.username, email: data.email || email,
           avatarUrl: data.avatar_url || `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(data.username || 'Nexmod')}`,
-          role: data.role,
-          isBanned: data.is_banned,
+          role: data.role, isBanned: data.is_banned,
           privacySettings: data.privacy_settings || { showDownloadsPublicly: true, allowPersonalizedRecommendations: true, receiveEmailUpdates: true },
           createdAt: data.created_at,
+        });
+      } else {
+        setLiveUser({
+          id: uid, name: email.split('@')[0] || 'User', username: email.split('@')[0] || 'user', email,
+          avatarUrl: `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(uid)}`,
+          role: 'USER', isBanned: false,
+          privacySettings: { showDownloadsPublicly: true, allowPersonalizedRecommendations: true, receiveEmailUpdates: true },
+          createdAt: new Date().toISOString(),
         });
       }
     };
 
-    client.auth.getSession().then(({ data }) => {
-      const sess = data.session;
-      setAccessToken(sess?.access_token ?? null);
-      if (sess?.user) loadProfile(sess.user.id, sess.user.email || '');
-    });
+    client.auth.getSession().then(async ({ data }) => {
+      try {
+        const sess = data.session;
+        setAccessToken(sess?.access_token ?? null);
+        if (sess?.user) await loadProfile(sess.user.id, sess.user.email || '');
+      } finally {
+        setAuthLoading(false);
+      }
+    }).catch(() => setAuthLoading(false));
 
-    const { data: sub } = client.auth.onAuthStateChange((_event, sess) => {
+    const { data: sub } = client.auth.onAuthStateChange(async (_event, sess) => {
       setAccessToken(sess?.access_token ?? null);
-      if (sess?.user) loadProfile(sess.user.id, sess.user.email || '');
+      if (sess?.user) await loadProfile(sess.user.id, sess.user.email || '');
       else setLiveUser(null);
+      setAuthLoading(false);
     });
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -123,29 +134,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!currentUser) return { ok: false, error: 'غير مسجل دخول' };
     try {
       if (isLiveMode && accessToken) {
-        const updated = await httpRequest<any>('/api/user/profile', {
-          method: 'PATCH', token: accessToken, body: JSON.stringify(updates),
-        });
+        const updated = await httpRequest<any>('/api/user/profile', { method: 'PATCH', token: accessToken, body: JSON.stringify(updates) });
         setLiveUser((prev) => (prev ? {
-          ...prev,
-          name: updated.name ?? prev.name,
-          username: updated.username ?? prev.username,
-          avatarUrl: updated.avatar_url ?? prev.avatarUrl,
-          privacySettings: updated.privacy_settings ?? prev.privacySettings,
+          ...prev, name: updated.name ?? prev.name, username: updated.username ?? prev.username,
+          avatarUrl: updated.avatar_url ?? prev.avatarUrl, privacySettings: updated.privacy_settings ?? prev.privacySettings,
         } : prev));
         return { ok: true };
       }
       setUsers((prev) => prev.map((u) => (u.id === currentUser.id ? { ...u, ...updates } : u)));
       return { ok: true };
-    } catch (err: any) {
-      return { ok: false, error: err?.message || 'تعذر حفظ التعديلات.' };
-    }
+    } catch (err: any) { return { ok: false, error: err?.message || 'تعذر حفظ التعديلات.' }; }
   };
 
   const logout = async () => {
-    safeRemove('madar_favorites_v1');
-    safeRemove('madar_follows_v1');
-    safeRemove('madar_downloads_v1');
+    safeRemove('madar_favorites_v1'); safeRemove('madar_follows_v1'); safeRemove('madar_downloads_v1');
     if (isLiveMode && supabase) { await supabase.auth.signOut(); setLiveUser(null); setAccessToken(null); return; }
     setActiveUserId(null);
   };
@@ -167,7 +169,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <AuthContext.Provider value={{
-      currentUser, accessToken, users, isAuthenticated: Boolean(currentUser),
+      currentUser, authLoading, accessToken, users, isAuthenticated: Boolean(currentUser),
       loginWithEmail, switchDemoRole, registerAccount, updateProfile, logout,
       adminUpdateUser, adminDeleteUser, setUsersFromServer: setUsers,
     }}>

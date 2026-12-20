@@ -266,7 +266,7 @@ export const AppDetailsPage: React.FC = () => {
       )}
 
       {/* Sticky Floating Mobile Install Bar */}
-      <div className="md:hidden fixed bottom-[76px] inset-x-3 z-30 glass-panel rounded-2xl p-2.5 border border-brand-500/40 shadow-glass flex items-center justify-between gap-3">
+      <div className="md:hidden fixed bottom-[72px] inset-x-3 z-30 glass-panel rounded-2xl p-2.5 border border-brand-500/40 shadow-glass flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           <img src={app.iconUrl} alt={app.name} onError={(e) => { e.currentTarget.src = FALLBACK_IMG; }} className="w-10 h-10 rounded-xl object-cover shrink-0" />
           <div className="min-w-0">

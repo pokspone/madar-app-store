@@ -15,6 +15,7 @@ import { AboutPage, FaqPage, PrivacyPolicyPage, SupportContactPage, TermsPage } 
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { AppCardSkeleton } from '@/components/ui/Skeleton';
+import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 
 const SearchPage = lazy(() => import('@/pages/SearchPage').then((m) => ({ default: m.SearchPage })));
 const AppDetailsPage = lazy(() => import('@/pages/AppDetailsPage').then((m) => ({ default: m.AppDetailsPage })));
@@ -29,7 +30,7 @@ const PageLoader = () => (
 );
 
 export const App: React.FC = () => (
-  <ThemeProvider>
+  <ErrorBoundary><ThemeProvider>
     <ToastProvider>
       <AuthProvider>
         <StoreProvider>
@@ -67,7 +68,7 @@ export const App: React.FC = () => (
         </StoreProvider>
       </AuthProvider>
     </ToastProvider>
-  </ThemeProvider>
+  </ThemeProvider></ErrorBoundary>
 );
 
 export default App;

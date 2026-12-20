@@ -227,6 +227,16 @@ export const ProfilePage: React.FC = () => {
           </GlassCard>
         </div>
       )}
+      <GlassCard className="space-y-3">
+        <h3 className="font-extrabold text-sm text-slate-300">حول NEXMOD STORE والدعم</h3>
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs text-center">
+          <Link to="/about" className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 font-semibold">عن التطبيق</Link>
+          <Link to="/faq" className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 font-semibold">الأسئلة الشائعة</Link>
+          <Link to="/privacy" className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 font-semibold">الخصوصية</Link>
+          <Link to="/terms" className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 font-semibold">الشروط</Link>
+          <Link to="/support" className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 font-semibold col-span-2 sm:col-span-1">تواصل معنا</Link>
+        </div>
+      </GlassCard>
     </div>
   );
 };
