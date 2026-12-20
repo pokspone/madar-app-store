@@ -1,43 +1,79 @@
-import { IStorageService } from './contracts';
+import { httpRequest } from './httpClient';
+import { isLiveMode, supabase } from './supabase';
 
-class StorageService implements IStorageService {
-  private cdnBase = import.meta.env.VITE_CDN_BASE_URL || 'https://cdn.madar-store.local';
-
+class StorageService {
   async uploadPackage(
     file: File,
     appId: string,
     versionName: string,
-    onProgress?: (percent: number) => void
+    onProgress?: (percent: number) => void,
+    token?: string | null
   ): Promise<{ objectKey: string; cdnUrl: string; sha256Placeholder: string }> {
-    for (const step of [20, 45, 75, 100]) {
-      await new Promise((r) => setTimeout(r, 120));
+    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const objectKey = `packages/${appId}/${versionName}/${Date.now()}-${safeFileName}`;
+
+    if (isLiveMode && supabase && token) {
+      onProgress?.(20);
+      const signed = await httpRequest<{ path: string; token: string }>(
+        '/api/developer/signed-upload',
+        { method: 'POST', token, body: JSON.stringify({ bucket: 'app-packages', filePath: objectKey }) }
+      );
+      onProgress?.(55);
+      const { error } = await supabase.storage
+        .from('app-packages')
+        .uploadToSignedUrl(signed.path, signed.token, file);
+      if (error) throw new Error(error.message);
+      onProgress?.(100);
+      return { objectKey: signed.path, cdnUrl: signed.path, sha256Placeholder: 'verified-on-upload' };
+    }
+
+    for (const step of [20, 55, 100]) {
+      await new Promise((r) => setTimeout(r, 100));
       onProgress?.(step);
     }
-    const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const objectKey = `packages/${appId}/${versionName}/${safeFileName}`;
     return {
       objectKey,
-      cdnUrl: `${this.cdnBase}/${objectKey}`,
+      cdnUrl: `https://cdn.madar-store.local/${objectKey}`,
       sha256Placeholder: `pending-server-hash-${Date.now()}`,
     };
   }
 
   async uploadImage(
     file: File,
-    folder: 'icons' | 'screenshots' | 'banners' | 'avatars'
+    folder: 'icons' | 'screenshots' | 'banners' | 'avatars',
+    token?: string | null
   ): Promise<{ cdnUrl: string }> {
+    if (isLiveMode && supabase && token) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `${folder}/${Date.now()}-${safeName}`;
+      const signed = await httpRequest<{ path: string; token: string }>(
+        '/api/developer/signed-upload',
+        { method: 'POST', token, body: JSON.stringify({ bucket: 'app-assets', filePath }) }
+      );
+      const { error } = await supabase.storage
+        .from('app-assets')
+        .uploadToSignedUrl(signed.path, signed.token, file);
+      if (error) throw new Error(error.message);
+      const { data } = supabase.storage.from('app-assets').getPublicUrl(signed.path);
+      return { cdnUrl: data.publicUrl };
+    }
+
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') resolve({ cdnUrl: reader.result });
-        else reject(new Error(`تعذر قراءة الصورة للمجلد ${folder}`));
-      };
-      reader.onerror = () => reject(new Error('فشل قراءة ملف الصورة'));
+      reader.onload = () => (typeof reader.result === 'string' ? resolve({ cdnUrl: reader.result }) : reject(new Error('فشل قراءة الصورة')));
+      reader.onerror = () => reject(new Error('فشل قراءة الصورة'));
       reader.readAsDataURL(file);
     });
   }
 
-  async getSignedDownloadUrl(_appId: string, _versionId: string, fallbackUrl: string): Promise<string> {
+  async getSignedDownloadUrl(appId: string, versionId: string, fallbackUrl: string): Promise<string> {
+    if (isLiveMode) {
+      const res = await httpRequest<{ downloadUrl: string }>(`/api/apps/${appId}/download`, {
+        method: 'POST',
+        body: JSON.stringify({ versionId }),
+      });
+      return res.downloadUrl || fallbackUrl;
+    }
     return fallbackUrl;
   }
 }

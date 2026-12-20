@@ -1,7 +1,7 @@
 export type Role = 'OWNER' | 'ADMIN' | 'MODERATOR' | 'DEVELOPER' | 'USER';
 export type AppStatus = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN' | 'SUSPENDED';
 export type DeveloperStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
-export type PackageFormat = 'APK' | 'AAB';
+export type PackageFormat = 'APK' | 'AAB' | 'XAPK';
 
 export interface User {
   id: string;
@@ -54,6 +54,8 @@ export interface AppVersion {
   minOsVersion: string;
   changelog: string;
   downloadUrl: string;
+  objectKey?: string;
+  mirrorUrl?: string;
   sha256Checksum: string;
   releaseDate: string;
   isCurrent: boolean;
@@ -62,6 +64,7 @@ export interface AppVersion {
 export interface AppItem {
   id: string;
   slug: string;
+  packageName?: string;
   name: string;
   shortDescription: string;
   fullDescription: string;
@@ -74,6 +77,9 @@ export interface AppItem {
   developerName: string;
   status: AppStatus;
   rejectionReason?: string;
+  isMod?: boolean;
+  modFeatures?: string[];
+  abiArch?: string;
   isFeatured: boolean;
   isEditorsChoice: boolean;
   isTrending: boolean;

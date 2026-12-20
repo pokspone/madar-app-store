@@ -1,21 +1,10 @@
 import { PackageFormat, Role } from '@/types/domain';
 
 export type Permission =
-  | 'app:download'
-  | 'app:review'
-  | 'app:submit'
-  | 'app:update_own'
-  | 'app:approve_reject'
-  | 'app:delete_any'
-  | 'app:feature'
-  | 'category:manage'
-  | 'user:view'
-  | 'user:ban'
-  | 'user:manage_roles'
-  | 'developer:review'
-  | 'banner:manage'
-  | 'settings:manage'
-  | 'audit:view';
+  | 'app:download' | 'app:review' | 'app:submit' | 'app:update_own'
+  | 'app:approve_reject' | 'app:delete_any' | 'app:feature'
+  | 'category:manage' | 'user:view' | 'user:ban' | 'user:manage_roles'
+  | 'developer:review' | 'banner:manage' | 'settings:manage' | 'audit:view';
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
   USER: ['app:download', 'app:review'],
@@ -46,7 +35,7 @@ export function canAccessDeveloperPortal(role: Role | undefined): boolean {
   return role === 'DEVELOPER' || role === 'ADMIN' || role === 'OWNER';
 }
 
-const ALLOWED_PACKAGE_EXTENSIONS = ['.apk', '.aab'];
+const ALLOWED_PACKAGE_EXTENSIONS = ['.apk', '.aab', '.xapk'];
 const ALLOWED_IMAGE_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
 export interface FileValidationResult {
@@ -55,17 +44,19 @@ export interface FileValidationResult {
   error?: string;
 }
 
-export function validatePackageFile(file: File, maxMb = 500): FileValidationResult {
+export function validatePackageFile(file: File, maxMb = 2048): FileValidationResult {
   const lower = file.name.toLowerCase();
   const matchedExt = ALLOWED_PACKAGE_EXTENSIONS.find((ext) => lower.endsWith(ext));
   if (!matchedExt) {
-    return { valid: false, error: 'نوع الملف غير مدعوم. يُسمح فقط بملفات APK أو AAB.' };
+    return { valid: false, error: 'نوع الملف غير مدعوم. يُسمح فقط بملفات APK أو AAB أو XAPK.' };
   }
   if (file.size === 0) return { valid: false, error: 'الملف فارغ ولا يمكن رفعه.' };
   if (file.size > maxMb * 1024 * 1024) {
     return { valid: false, error: `حجم الملف يتجاوز الحد الأقصى (${maxMb} MB).` };
   }
-  return { valid: true, detectedFormat: matchedExt === '.aab' ? 'AAB' : 'APK' };
+  const detectedFormat: PackageFormat =
+    matchedExt === '.xapk' ? 'XAPK' : matchedExt === '.aab' ? 'AAB' : 'APK';
+  return { valid: true, detectedFormat };
 }
 
 export function validateImageFile(file: File, maxMb = 5): FileValidationResult {

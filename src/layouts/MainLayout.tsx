@@ -10,6 +10,7 @@ import { useStore } from '@/context/StoreContext';
 import { canAccessAdminPanel, canAccessDeveloperPortal } from '@/security/rbac';
 import { NotificationBell } from '@/components/navigation/NotificationBell';
 import { Role } from '@/types/domain';
+import { isLiveMode } from '@/services/supabase';
 
 export const MainLayout: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
@@ -47,12 +48,12 @@ export const MainLayout: React.FC = () => {
             </div>
             <div className="hidden sm:block">
               <span className="font-extrabold text-lg block leading-none">{settings.storeName}</span>
-              <span className="text-[11px] text-slate-400">منصة التطبيقات الفاخرة</span>
+              <span className="text-[11px] text-slate-400">منصة التطبيقات والألعاب</span>
             </div>
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">
-            {[{ to: '/', label: 'الرئيسية' }, { to: '/explore', label: 'استكشف' }, { to: '/categories', label: 'التصنيفات' }, { to: '/search', label: 'البحث المتقدم' }].map((item) => (
+            {[{ to: '/', label: 'الرئيسية' }, { to: '/explore', label: 'استكشف' }, { to: '/categories', label: 'التصنيفات' }, { to: '/search', label: 'البحث' }].map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === '/'}
                 className={({ isActive }) => `px-3.5 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-brand-500/15 text-brand-500' : 'text-slate-600 dark:text-slate-300 hover:bg-white/5'}`}>
                 {item.label}
@@ -88,15 +89,17 @@ export const MainLayout: React.FC = () => {
                 <ShieldCheck className="w-4 h-4" /> الإدارة
               </Link>
             )}
-            <select aria-label="تبديل الدور التجريبي" value={currentUser?.role || 'LOGIN'}
-              onChange={(e) => e.target.value === 'LOGIN' ? navigate('/login') : switchDemoRole(e.target.value as Role)}
-              className="hidden xl:block text-xs rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-white/10 px-2.5 py-1.5 font-semibold">
-              <option value="USER">تجربة: مستخدم</option>
-              <option value="DEVELOPER">تجربة: مطور</option>
-              <option value="ADMIN">تجربة: مدير</option>
-              <option value="OWNER">تجربة: مالك</option>
-              {!currentUser && <option value="LOGIN">تسجيل الدخول</option>}
-            </select>
+            {!isLiveMode && (
+              <select aria-label="تبديل الدور التجريبي" value={currentUser?.role || 'LOGIN'}
+                onChange={(e) => e.target.value === 'LOGIN' ? navigate('/login') : switchDemoRole(e.target.value as Role)}
+                className="hidden xl:block text-xs rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-white/10 px-2.5 py-1.5 font-semibold">
+                <option value="USER">تجربة: مستخدم</option>
+                <option value="DEVELOPER">تجربة: مطور</option>
+                <option value="ADMIN">تجربة: مدير</option>
+                <option value="OWNER">تجربة: مالك</option>
+                {!currentUser && <option value="LOGIN">تسجيل الدخول</option>}
+              </select>
+            )}
             <Link to={currentUser ? '/profile' : '/login'} className="p-1.5 rounded-2xl hover:bg-white/10">
               {currentUser ? <img src={currentUser.avatarUrl} alt={currentUser.name} className="w-8 h-8 rounded-xl object-cover ring-2 ring-brand-500/30" />
                 : <div className="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center"><UserIcon className="w-4 h-4" /></div>}

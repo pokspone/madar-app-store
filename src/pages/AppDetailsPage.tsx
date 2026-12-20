@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Download, Flag, GitCompare, Heart, History, PlayCircle, ShieldCheck, Star } from 'lucide-react';
+import { CheckCircle2, Cpu, Download, Flag, GitCompare, Heart, History, Package, PlayCircle, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
 import { storageService } from '@/services/storage.service';
+import { isLiveMode } from '@/services/supabase';
 import { formatDateAr, formatDownloads } from '@/utils/format';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -49,8 +50,15 @@ export const AppDetailsPage: React.FC = () => {
     setDownloading(true);
     try {
       const url = await storageService.getSignedDownloadUrl(app.id, activeVer.id, activeVer.downloadUrl);
-      recordDownload(app.id);
-      showToast(`بدأ تجهيز ${activeVer.format} (${activeVer.versionName}) — ${url}`, 'success');
+      if (!isLiveMode) recordDownload(app.id);
+      if (url.startsWith('http')) {
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast(`بدأ تحميل ${app.name} (${activeVer.format})!`, 'success');
+      } else {
+        showToast(`تم تجهيز التحميل التجريبي: ${activeVer.format} (${activeVer.versionName})`, 'success');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'تعذر بدء التحميل.', 'error');
     } finally { setDownloading(false); }
   };
 
@@ -74,6 +82,7 @@ export const AppDetailsPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-extrabold">{app.name}</h1>
                 {category && <Badge>{category.nameAr}</Badge>}
+                {app.isMod && <Badge tone="amber">MOD معدل</Badge>}
                 {app.isEditorsChoice && <Badge tone="emerald">اختيار المحررين</Badge>}
               </div>
               <p className="text-sm font-semibold text-brand-500">{app.developerName}</p>
@@ -101,6 +110,17 @@ export const AppDetailsPage: React.FC = () => {
           <div className="p-4 col-span-2 sm:col-span-1"><p className="text-xs text-slate-400">آخر تحديث</p><p className="font-bold text-sm mt-1">{formatDateAr(app.updatedAt)}</p></div>
         </div>
       </div>
+
+      {app.isMod && app.modFeatures && app.modFeatures.length > 0 && (
+        <GlassCard className="border-amber-500/30 bg-amber-500/5 space-y-3">
+          <h2 className="text-lg font-extrabold flex items-center gap-2 text-amber-400"><Sparkles className="w-5 h-5" /> مميزات النسخة المعدلة (Mod Info)</h2>
+          <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm">
+            {app.modFeatures.map((feat, i) => (
+              <li key={i} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0" /><span>{feat}</span></li>
+            ))}
+          </ul>
+        </GlassCard>
+      )}
 
       {app.screenshots.length > 0 && (
         <section className="space-y-3">
@@ -138,8 +158,10 @@ export const AppDetailsPage: React.FC = () => {
         </div>
 
         <GlassCard className="space-y-3 h-fit">
-          <h2 className="text-lg font-extrabold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-500" /> الأمان والمتطلبات</h2>
+          <h2 className="text-lg font-extrabold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-500" /> التفاصيل التقنية</h2>
           <ul className="space-y-2 text-sm text-slate-400">
+            {app.packageName && <li className="flex items-center gap-2"><Package className="w-4 h-4 text-brand-400 shrink-0" /><span className="break-all">{app.packageName}</span></li>}
+            {app.abiArch && <li className="flex items-center gap-2"><Cpu className="w-4 h-4 text-brand-400 shrink-0" /><span>{app.abiArch}</span></li>}
             {app.requirements.map((req, idx) => <li key={idx} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /><span>{req}</span></li>)}
             <li className="text-xs pt-2 break-all">SHA-256: {activeVer.sha256Checksum}</li>
             <li className="text-xs">التصنيف العمري: {app.ageRating}</li>
@@ -181,12 +203,8 @@ export const AppDetailsPage: React.FC = () => {
         </section>
       )}
 
-      <Modal isOpen={Boolean(lightboxImg)} onClose={() => setLightboxImg(null)} title="معاينة الصورة" maxWidth="max-w-3xl">
-        {lightboxImg && <img src={lightboxImg} alt="Preview" className="w-full rounded-2xl" />}
-      </Modal>
-      <Modal isOpen={videoOpen} onClose={() => setVideoOpen(false)} title="فيديو المعاينة">
-        <p className="text-sm text-slate-400">{app.previewVideoUrl}</p>
-      </Modal>
+      <Modal isOpen={Boolean(lightboxImg)} onClose={() => setLightboxImg(null)} title="معاينة الصورة" maxWidth="max-w-3xl">{lightboxImg && <img src={lightboxImg} alt="Preview" className="w-full rounded-2xl" />}</Modal>
+      <Modal isOpen={videoOpen} onClose={() => setVideoOpen(false)} title="فيديو المعاينة"><p className="text-sm text-slate-400">{app.previewVideoUrl}</p></Modal>
       <Modal isOpen={reportOpen} onClose={() => setReportOpen(false)} title={`الإبلاغ عن ${app.name}`}>
         <form onSubmit={(e) => {
           e.preventDefault();

@@ -93,7 +93,7 @@ export const SearchPage: React.FC = () => {
           <option value={0}>كل التقييمات</option><option value={4}>4★ فأكثر</option><option value={4.5}>4.5★ فأكثر</option>
         </select>
         <select value={formatFilter} onChange={(e) => setFormatFilter(e.target.value as 'ALL' | PackageFormat)} className="text-xs rounded-xl px-3 py-2 bg-slate-100 dark:bg-obsidian-850 border border-white/10">
-          <option value="ALL">APK & AAB</option><option value="APK">APK</option><option value="AAB">AAB</option>
+          <option value="ALL">APK & AAB & XAPK</option><option value="XAPK">XAPK</option><option value="APK">APK</option><option value="AAB">AAB</option>
         </select>
         <select value={sortBy} onChange={(e) => setSortBy(e.target.value as 'relevance' | 'rating' | 'downloads' | 'newest')} className="text-xs rounded-xl px-3 py-2 bg-slate-100 dark:bg-obsidian-850 border border-white/10 mr-auto">
           <option value="relevance">الأكثر صلة</option><option value="downloads">الأكثر تحميلاً</option><option value="rating">الأعلى تقييماً</option><option value="newest">الأحدث</option>

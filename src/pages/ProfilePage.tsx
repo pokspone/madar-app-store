@@ -14,7 +14,7 @@ import { AppCard } from '@/components/apps/AppCard';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export const ProfilePage: React.FC = () => {
-  const { currentUser, updateProfile, logout } = useAuth();
+  const { currentUser, accessToken, updateProfile, logout } = useAuth();
   const { apps, favorites, downloadHistory, recordDownload } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -32,7 +32,7 @@ export const ProfilePage: React.FC = () => {
   const handleAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; if (!f) return;
     const chk = validateImageFile(f); if (!chk.valid) return showToast(chk.error || 'صورة غير صالحة', 'error');
-    const { cdnUrl } = await storageService.uploadImage(f, 'avatars');
+    const { cdnUrl } = await storageService.uploadImage(f, 'avatars', accessToken);
     updateProfile({ avatarUrl: cdnUrl }); showToast('تم تحديث الصورة.', 'success');
   };
 
