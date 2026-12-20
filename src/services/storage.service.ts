@@ -38,12 +38,18 @@ class StorageService {
     token?: string | null
   ): Promise<{ cdnUrl: string }> {
     if (isLiveMode && supabase && token) {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-      const filePath = `${folder}/${Date.now()}-${safeName}`;
-      const signed = await httpRequest<{ path: string; token: string }>(
-        '/api/developer/signed-upload',
-        { method: 'POST', token, body: JSON.stringify({ bucket: 'app-assets', filePath }) }
-      );
+      const ext = file.name.split('.').pop()?.toLowerCase() || 'png';
+      let signed: { path: string; token: string };
+      if (folder === 'avatars') {
+        signed = await httpRequest<{ path: string; token: string }>('/api/user/avatar-upload', {
+          method: 'POST', token, body: JSON.stringify({ ext }),
+        });
+      } else {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        signed = await httpRequest<{ path: string; token: string }>('/api/developer/signed-upload', {
+          method: 'POST', token, body: JSON.stringify({ bucket: 'app-assets', filePath: `${folder}/${Date.now()}-${safeName}` }),
+        });
+      }
       const { error } = await supabase.storage.from('app-assets').uploadToSignedUrl(signed.path, signed.token, file);
       if (error) throw new Error(error.message);
       const { data } = supabase.storage.from('app-assets').getPublicUrl(signed.path);
