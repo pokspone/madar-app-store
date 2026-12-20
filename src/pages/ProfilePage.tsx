@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Download, Heart, LogOut, RefreshCw, Settings, Shield } from 'lucide-react';
+import { BellRing, Download, Heart, LogOut, RefreshCw, Settings, Shield, ShieldCheck, Terminal } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/context/ToastContext';
 import { storageService } from '@/services/storage.service';
-import { validateImageFile } from '@/security/rbac';
+import { canAccessAdminPanel, canAccessDeveloperPortal, validateImageFile } from '@/security/rbac';
 import { formatDateAr } from '@/utils/format';
 import { GlassCard } from '@/components/ui/GlassCard';
 import { Button } from '@/components/ui/Button';
@@ -15,19 +15,16 @@ import { EmptyState } from '@/components/ui/EmptyState';
 
 export const ProfilePage: React.FC = () => {
   const { currentUser, accessToken, updateProfile, logout } = useAuth();
-  const { apps, favorites, downloadHistory, recordDownload } = useStore();
+  const { apps, favorites, follows, downloadHistory, recordDownload, toggleFollowApp } = useStore();
   const { showToast } = useToast();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<'favorites' | 'downloads' | 'updates' | 'settings'>('favorites');
+  const [tab, setTab] = useState<'favorites' | 'downloads' | 'follows' | 'settings'>('favorites');
   const [name, setName] = useState(currentUser?.name || '');
   const [username, setUsername] = useState(currentUser?.username || '');
 
   if (!currentUser) return null;
   const favApps = apps.filter((a) => favorites.includes(a.id));
-  const updatesList = downloadHistory.map((e) => {
-    const app = apps.find((a) => a.id === e.appId);
-    return app && app.currentVersion.versionName !== e.versionName ? { app, oldVersion: e.versionName } : null;
-  }).filter(Boolean) as { app: (typeof apps)[0]; oldVersion: string }[];
+  const followedApps = apps.filter((a) => follows.includes(a.id));
 
   const handleAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0]; if (!f) return;
@@ -46,33 +43,55 @@ export const ProfilePage: React.FC = () => {
             <input type="file" accept="image/*" className="hidden" onChange={handleAvatar} />
           </label>
           <div>
-            <div className="flex items-center gap-2"><h1 className="text-2xl font-extrabold">{currentUser.name}</h1><Badge>{currentUser.role}</Badge></div>
+            <div className="flex items-center gap-2"><h1 className="text-2xl font-extrabold">{currentUser.name}</h1>{canAccessAdminPanel(currentUser.role) && <Badge tone="brand">{currentUser.role}</Badge>}</div>
             <p className="text-sm text-slate-400">@{currentUser.username} • {currentUser.email}</p>
           </div>
         </div>
         <Button variant="danger" onClick={() => { logout(); navigate('/login'); }} icon={<LogOut className="w-4 h-4" />}>تسجيل الخروج</Button>
       </GlassCard>
 
+      {/* يظهر للمالك والإدارة والمطورين فقط — لا يظهر للمستخدمين العاديين أبداً */}
+      {(canAccessAdminPanel(currentUser.role) || canAccessDeveloperPortal(currentUser.role)) && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {canAccessAdminPanel(currentUser.role) && (
+            <Link to="/admin">
+              <GlassCard hover className="border-brand-500/40 bg-brand-500/10 flex items-center justify-between">
+                <div><h3 className="font-extrabold text-lg text-brand-400">لوحة تحكم المالك والإدارة</h3><p className="text-xs text-slate-400">إدارة التطبيقات، الألعاب، المستخدمين، الروابط، والإعدادات</p></div>
+                <ShieldCheck className="w-9 h-9 text-brand-400 shrink-0" />
+              </GlassCard>
+            </Link>
+          )}
+          {canAccessDeveloperPortal(currentUser.role) && (
+            <Link to="/developer">
+              <GlassCard hover className="border-emerald-500/40 bg-emerald-500/10 flex items-center justify-between">
+                <div><h3 className="font-extrabold text-lg text-emerald-400">بوابة النشر والمطورين</h3><p className="text-xs text-slate-400">رفع حزم APK / XAPK وإصدار التحديثات</p></div>
+                <Terminal className="w-9 h-9 text-emerald-400 shrink-0" />
+              </GlassCard>
+            </Link>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2">
         {[
           { id: 'favorites', label: `المفضلة (${favApps.length})`, icon: Heart },
           { id: 'downloads', label: `التنزيلات (${downloadHistory.length})`, icon: Download },
-          { id: 'updates', label: `التحديثات (${updatesList.length})`, icon: RefreshCw },
+          { id: 'follows', label: `متابعة التحديثات (${followedApps.length})`, icon: BellRing },
           { id: 'settings', label: 'الإعدادات والخصوصية', icon: Settings },
         ].map((t) => (
           <button key={t.id} onClick={() => setTab(t.id as typeof tab)}
-            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-bold ${tab === t.id ? 'bg-brand-600 text-white shadow-glow' : 'glass-panel'}`}>
+            className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold ${tab === t.id ? 'bg-brand-600 text-white shadow-glow' : 'glass-panel'}`}>
             <t.icon className="w-4 h-4" /> {t.label}
           </button>
         ))}
       </div>
 
-      {tab === 'favorites' && (favApps.length === 0 ? <EmptyState title="المفضلة فارغة" description="أضف تطبيقاتك المفضلة هنا." /> :
+      {tab === 'favorites' && (favApps.length === 0 ? <EmptyState title="المفضلة فارغة" description="أضف التطبيقات والألعاب التي تعجبك للوصول إليها بسرعة." /> :
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{favApps.map((app) => <AppCard key={app.id} app={app} />)}</div>)}
 
       {tab === 'downloads' && (
         <GlassCard className="space-y-3">
-          {downloadHistory.length === 0 ? <p className="text-sm text-slate-400">لا يوجد سجل تنزيلات.</p> : downloadHistory.map((d) => {
+          {downloadHistory.length === 0 ? <p className="text-sm text-slate-400">لا يوجد سجل تنزيلات بعد.</p> : downloadHistory.map((d) => {
             const app = apps.find((a) => a.id === d.appId); if (!app) return null;
             return (
               <div key={d.id} className="flex items-center justify-between p-3 rounded-2xl bg-white/5">
@@ -80,21 +99,25 @@ export const ProfilePage: React.FC = () => {
                   <img src={app.iconUrl} alt={app.name} className="w-11 h-11 rounded-xl object-cover" />
                   <div><p className="font-bold text-sm">{app.name}</p><p className="text-xs text-slate-400">v{d.versionName} • {formatDateAr(d.downloadedAt)}</p></div>
                 </Link>
-                <Button size="sm" variant="secondary" onClick={() => recordDownload(app.id)}>إعادة تحميل</Button>
+                <Button size="sm" variant="secondary" onClick={() => recordDownload(app.id)}>تحميل</Button>
               </div>
             );
           })}
         </GlassCard>
       )}
 
-      {tab === 'updates' && (
+      {tab === 'follows' && (
         <GlassCard className="space-y-3">
-          {updatesList.length === 0 ? <p className="text-sm text-emerald-500 font-semibold">كل تطبيقاتك محدثة.</p> : updatesList.map(({ app, oldVersion }) => (
-            <div key={app.id} className="flex items-center justify-between p-3 rounded-2xl bg-brand-500/10">
-              <div><p className="font-bold text-sm">{app.name}</p><p className="text-xs text-slate-400">{oldVersion} ← {app.currentVersion.versionName}</p></div>
-              <Button size="sm" onClick={() => { recordDownload(app.id); showToast(`تم تحديث ${app.name}`, 'success'); }}>تحديث</Button>
-            </div>
-          ))}
+          {followedApps.length === 0 ? <p className="text-sm text-slate-400">لا تتابع أي تطبيقات حالياً. افتح صفحة أي تطبيق واضغط "متابعة التحديثات".</p> :
+            followedApps.map((app) => (
+              <div key={app.id} className="flex items-center justify-between p-3 rounded-2xl bg-white/5 gap-3">
+                <Link to={`/app/${app.slug}`} className="flex items-center gap-3">
+                  <img src={app.iconUrl} alt={app.name} className="w-11 h-11 rounded-xl object-cover" />
+                  <div><p className="font-bold text-sm">{app.name}</p><p className="text-xs text-emerald-400 flex items-center gap-1"><RefreshCw className="w-3 h-3" /> أحدث إصدار: v{app.currentVersion.versionName}</p></div>
+                </Link>
+                <Button size="sm" variant="secondary" onClick={() => toggleFollowApp(app.id)}>إلغاء المتابعة</Button>
+              </div>
+            ))}
         </GlassCard>
       )}
 

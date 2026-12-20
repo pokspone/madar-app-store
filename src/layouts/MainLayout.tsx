@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
-  Compass, Grid2X2, Home, Moon, Search, ShieldCheck,
-  Sparkles, Sun, Terminal, User as UserIcon, Wrench, GitCompare,
+  Flame, Gamepad2, GitCompare, Home, Moon, Search, ShieldCheck,
+  Smartphone, Sparkles, Sun, Terminal, User as UserIcon, Wrench,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
@@ -46,58 +46,65 @@ export const MainLayout: React.FC = () => {
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-500 flex items-center justify-center text-white shadow-glow">
               <Sparkles className="w-5 h-5" />
             </div>
-            <div className="hidden sm:block">
-              <span className="font-extrabold text-lg block leading-none">{settings.storeName}</span>
-              <span className="text-[11px] text-slate-400">منصة التطبيقات والألعاب</span>
+            <div>
+              <span className="font-extrabold text-base sm:text-lg block leading-none">{settings.storeName}</span>
+              <span className="text-[10px] sm:text-[11px] text-amber-400 font-bold">MOD APK & GAMES</span>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-1">
-            {[{ to: '/', label: 'الرئيسية' }, { to: '/explore', label: 'استكشف' }, { to: '/categories', label: 'التصنيفات' }, { to: '/search', label: 'البحث' }].map((item) => (
-              <NavLink key={item.to} to={item.to} end={item.to === '/'}
-                className={({ isActive }) => `px-3.5 py-2 rounded-xl text-sm font-semibold ${isActive ? 'bg-brand-500/15 text-brand-500' : 'text-slate-600 dark:text-slate-300 hover:bg-white/5'}`}>
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
+          {currentUser && (
+            <nav className="hidden lg:flex items-center gap-1">
+              {[
+                { to: '/', label: 'الرئيسية', end: true },
+                { to: '/explore?tab=apps', label: 'التطبيقات' },
+                { to: '/explore?tab=games', label: 'الألعاب' },
+                { to: '/explore?tab=mod-apps', label: 'MOD APK' },
+                { to: '/explore?tab=mod-games', label: 'MOD Games' },
+                { to: '/categories', label: 'التصنيفات' },
+              ].map((item) => (
+                <NavLink key={item.to} to={item.to} end={item.end}
+                  className={({ isActive }) => `px-3 py-2 rounded-xl text-xs font-bold transition-colors ${isActive ? 'bg-brand-500/15 text-brand-500' : 'text-slate-600 dark:text-slate-300 hover:bg-white/5'}`}>
+                  {item.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
 
-          <form onSubmit={handleQuickSearch} className="flex-1 max-w-md hidden sm:block">
-            <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
-              <input value={quickQuery} onChange={(e) => setQuickQuery(e.target.value)} placeholder="ابحث عن تطبيق، لعبة، أو مطور..."
-                className="w-full pr-10 pl-4 py-2 rounded-2xl text-sm bg-slate-100 dark:bg-obsidian-850 border border-slate-200 dark:border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
-            </div>
-          </form>
+          {currentUser && (
+            <form onSubmit={handleQuickSearch} className="flex-1 max-w-xs hidden md:block">
+              <div className="relative">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                <input value={quickQuery} onChange={(e) => setQuickQuery(e.target.value)} placeholder="ابحث عن لعبة أو تطبيق MOD..."
+                  className="w-full pr-10 pl-4 py-2 rounded-2xl text-xs bg-slate-100 dark:bg-obsidian-850 border border-white/10 focus:outline-none focus:ring-2 focus:ring-brand-500/50" />
+              </div>
+            </form>
+          )}
 
           <div className="flex items-center gap-1.5">
-            {compareIds.length > 0 && (
-              <Link to="/compare" className="inline-flex items-center gap-1 px-3 py-2 rounded-2xl bg-emerald-500/15 text-emerald-500 text-xs font-bold">
-                <GitCompare className="w-4 h-4" /><span>مقارنة ({compareIds.length})</span>
+            {currentUser && compareIds.length > 0 && (
+              <Link to="/compare" className="inline-flex items-center gap-1 px-2.5 py-2 rounded-2xl bg-emerald-500/15 text-emerald-500 text-xs font-bold">
+                <GitCompare className="w-4 h-4" /><span className="hidden sm:inline">مقارنة</span>({compareIds.length})
               </Link>
             )}
             <button onClick={toggleTheme} className="p-2.5 rounded-2xl hover:bg-white/10" aria-label="تبديل المظهر">
               {theme === 'dark' ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5" />}
             </button>
-            <NotificationBell />
+            {currentUser && <NotificationBell />}
+
             {canAccessDeveloperPortal(currentUser?.role) && (
-              <Link to="/developer" className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/10 text-xs font-bold">
+              <Link to="/developer" className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-white/10 text-xs font-bold">
                 <Terminal className="w-4 h-4" /> المطورون
               </Link>
             )}
             {canAccessAdminPanel(currentUser?.role) && (
-              <Link to="/admin" className="hidden md:inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-brand-500/15 text-brand-500 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4" /> الإدارة
+              <Link to="/admin" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-brand-500/20 text-brand-400 text-xs font-bold">
+                <ShieldCheck className="w-4 h-4" /><span className="hidden sm:inline">الإدارة</span>
               </Link>
             )}
-            {!isLiveMode && (
-              <select aria-label="تبديل الدور التجريبي" value={currentUser?.role || 'LOGIN'}
-                onChange={(e) => e.target.value === 'LOGIN' ? navigate('/login') : switchDemoRole(e.target.value as Role)}
-                className="hidden xl:block text-xs rounded-xl bg-slate-100 dark:bg-obsidian-800 border border-white/10 px-2.5 py-1.5 font-semibold">
-                <option value="USER">تجربة: مستخدم</option>
-                <option value="DEVELOPER">تجربة: مطور</option>
-                <option value="ADMIN">تجربة: مدير</option>
-                <option value="OWNER">تجربة: مالك</option>
-                {!currentUser && <option value="LOGIN">تسجيل الدخول</option>}
+            {!isLiveMode && currentUser && (
+              <select aria-label="تبديل الدور التجريبي" value={currentUser.role} onChange={(e) => switchDemoRole(e.target.value as Role)}
+                className="hidden xl:block text-xs rounded-xl bg-obsidian-800 border border-white/10 px-2.5 py-1.5 font-semibold">
+                <option value="USER">مستخدم</option><option value="DEVELOPER">مطور</option><option value="ADMIN">مدير</option><option value="OWNER">مالك</option>
               </select>
             )}
             <Link to={currentUser ? '/profile' : '/login'} className="p-1.5 rounded-2xl hover:bg-white/10">
@@ -112,7 +119,7 @@ export const MainLayout: React.FC = () => {
 
       <footer className="border-t border-slate-200 dark:border-white/10 mt-12 py-8 text-sm text-slate-500 dark:text-slate-400">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p>© {new Date().getFullYear()} {settings.storeName} — جميع الحقوق محفوظة.</p>
+          <p>© {new Date().getFullYear()} {settings.storeName} — متجر التطبيقات والألعاب المعدلة.</p>
           <div className="flex flex-wrap items-center gap-5">
             <Link to="/about" className="hover:text-brand-500">عن المتجر</Link>
             <Link to="/faq" className="hover:text-brand-500">الأسئلة الشائعة</Link>
@@ -123,20 +130,23 @@ export const MainLayout: React.FC = () => {
         </div>
       </footer>
 
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-white/10 flex items-center justify-around py-2">
-        {[
-          { to: '/', icon: Home, label: 'الرئيسية' },
-          { to: '/explore', icon: Compass, label: 'استكشف' },
-          { to: '/categories', icon: Grid2X2, label: 'الأقسام' },
-          { to: '/search', icon: Search, label: 'بحث' },
-          { to: currentUser ? '/profile' : '/login', icon: UserIcon, label: 'حسابي' },
-        ].map((item) => (
-          <NavLink key={item.to} to={item.to} end={item.to === '/'}
-            className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[11px] font-semibold px-3 py-1 ${isActive ? 'text-brand-500' : 'text-slate-400'}`}>
-            <item.icon className="w-5 h-5" /><span>{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
+      {currentUser && (
+        <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 glass-panel border-t border-white/10 flex items-center justify-around py-2">
+          {[
+            { to: '/', icon: Home, label: 'الرئيسية', end: true },
+            { to: '/explore?tab=apps', icon: Smartphone, label: 'تطبيقات' },
+            { to: '/explore?tab=games', icon: Gamepad2, label: 'ألعاب' },
+            { to: '/explore?tab=mod-games', icon: Flame, label: 'MOD' },
+            { to: '/search', icon: Search, label: 'بحث' },
+            { to: '/profile', icon: UserIcon, label: 'حسابي' },
+          ].map((item) => (
+            <NavLink key={item.to} to={item.to} end={item.end}
+              className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[10px] font-bold px-2 py-1 ${isActive ? 'text-brand-500' : 'text-slate-400'}`}>
+              <item.icon className="w-4 h-4" /><span>{item.label}</span>
+            </NavLink>
+          ))}
+        </nav>
+      )}
     </div>
   );
 };

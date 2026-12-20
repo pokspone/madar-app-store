@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CheckCircle2, Cpu, Download, Flag, GitCompare, Heart, History, Package, PlayCircle, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { BellRing, CheckCircle2, Cpu, Download, Flag, GitCompare, Heart, History, Info, Package, PlayCircle, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -17,8 +17,8 @@ import { AppCard } from '@/components/apps/AppCard';
 
 export const AppDetailsPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { apps, categories, reviews, favorites, compareIds, toggleFavorite, toggleCompare, recordDownload, addReview, submitReport } = useStore();
-  const { currentUser } = useAuth();
+  const { apps, categories, reviews, favorites, follows, compareIds, toggleFavorite, toggleFollowApp, toggleCompare, recordDownload, addReview, submitReport } = useStore();
+  const { currentUser, accessToken } = useAuth();
   const { showToast } = useToast();
 
   const app = apps.find((a) => a.slug === slug);
@@ -43,19 +43,20 @@ export const AppDetailsPage: React.FC = () => {
   const allVersions = app.versions.length > 0 ? app.versions : [app.currentVersion];
   const activeVer = allVersions.find((v) => v.id === selectedVerId) || app.currentVersion;
   const isFav = favorites.includes(app.id);
+  const isFollowed = follows.includes(app.id);
   const isCompared = compareIds.includes(app.id);
 
   const handleDownload = async () => {
     if (app.isDownloadDisabled) return showToast('التحميل معطل حالياً.', 'error');
     setDownloading(true);
     try {
-      const url = await storageService.getSignedDownloadUrl(app.id, activeVer.id, activeVer.downloadUrl);
+      const url = await storageService.getSignedDownloadUrl(app.id, activeVer.id, activeVer.downloadUrl, accessToken);
       if (!isLiveMode) recordDownload(app.id);
       if (url.startsWith('http')) {
         window.open(url, '_blank', 'noopener,noreferrer');
         showToast(`بدأ تحميل ${app.name} (${activeVer.format})!`, 'success');
       } else {
-        showToast(`تم تجهيز التحميل التجريبي: ${activeVer.format} (${activeVer.versionName})`, 'success');
+        showToast(`تم تجهيز التحميل: ${activeVer.format} (${activeVer.versionName})`, 'success');
       }
     } catch (err: any) {
       showToast(err?.message || 'تعذر بدء التحميل.', 'error');
@@ -84,18 +85,21 @@ export const AppDetailsPage: React.FC = () => {
                 {category && <Badge>{category.nameAr}</Badge>}
                 {app.isMod && <Badge tone="amber">MOD معدل</Badge>}
                 {app.isEditorsChoice && <Badge tone="emerald">اختيار المحررين</Badge>}
+                {app.linkStatus === 'BROKEN' && <Badge tone="rose">تحت الصيانة</Badge>}
               </div>
               <p className="text-sm font-semibold text-brand-500">{app.developerName}</p>
               <p className="text-xs text-slate-400">{app.shortDescription}</p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <Button size="lg" loading={downloading} disabled={app.isDownloadDisabled} onClick={handleDownload} icon={<Download className="w-5 h-5" />}>
               {app.isDownloadDisabled ? 'معطّل' : `تحميل ${activeVer.format} (${activeVer.sizeLabel})`}
             </Button>
             <Button variant="secondary" onClick={() => { toggleFavorite(app.id); showToast(isFav ? 'أُزيل من المفضلة' : 'أُضيف للمفضلة', 'info'); }}
               icon={<Heart className={`w-4 h-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />}>{isFav ? 'في المفضلة' : 'مفضلة'}</Button>
+            <Button variant="secondary" onClick={() => { toggleFollowApp(app.id); showToast(isFollowed ? 'تم إلغاء متابعة التحديثات' : 'سيصلك إشعار عند صدور تحديث جديد!', 'info'); }}
+              icon={<BellRing className={`w-4 h-4 ${isFollowed ? 'text-emerald-400' : ''}`} />}>{isFollowed ? 'متابع للتحديثات' : 'تابع التحديثات'}</Button>
             <Button variant="secondary" onClick={() => { const r = toggleCompare(app.id); showToast(r.error || (isCompared ? 'أُزيل من المقارنة' : 'أُضيف للمقارنة'), r.error ? 'error' : 'info'); }}
               icon={<GitCompare className="w-4 h-4" />}>مقارنة</Button>
             <Button variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="w-4 h-4 text-rose-500" />}>إبلاغ</Button>
@@ -122,6 +126,13 @@ export const AppDetailsPage: React.FC = () => {
         </GlassCard>
       )}
 
+      {app.extraInfo && (
+        <GlassCard className="border-brand-500/30 bg-brand-500/5 flex items-start gap-3">
+          <Info className="w-5 h-5 text-brand-400 shrink-0 mt-0.5" />
+          <div><h3 className="font-bold text-sm">معلومات وملاحظات إضافية</h3><p className="text-xs sm:text-sm text-slate-300 mt-1">{app.extraInfo}</p></div>
+        </GlassCard>
+      )}
+
       {app.screenshots.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xl font-extrabold">لقطات الشاشة</h2>
@@ -136,8 +147,8 @@ export const AppDetailsPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           <GlassCard className="space-y-3">
-            <h2 className="text-xl font-extrabold">عن التطبيق</h2>
-            <p className="text-sm leading-7 text-slate-500 dark:text-slate-300">{app.fullDescription}</p>
+            <h2 className="text-xl font-extrabold">الوصف الكامل</h2>
+            <p className="text-sm leading-7 text-slate-500 dark:text-slate-300 whitespace-pre-line">{app.fullDescription}</p>
             <div className="flex flex-wrap gap-2 pt-2">{app.tags.map((t) => <Badge key={t} tone="slate">#{t}</Badge>)}</div>
           </GlassCard>
 
@@ -212,7 +223,7 @@ export const AppDetailsPage: React.FC = () => {
           submitReport(app.id, reportReason, reportDetails); setReportDetails(''); setReportOpen(false); showToast('تم إرسال البلاغ.', 'success');
         }} className="space-y-4">
           <select value={reportReason} onChange={(e) => setReportReason(e.target.value)} className="w-full rounded-xl p-2.5 text-sm bg-slate-100 dark:bg-obsidian-850 border border-white/10">
-            <option>مشكلة أداء</option><option>محتوى مخالف</option><option>شبهة أمان</option><option>حقوق ملكية</option>
+            <option>مشكلة أداء</option><option>رابط معطل</option><option>محتوى مخالف</option><option>شبهة أمان</option>
           </select>
           <textarea required rows={3} value={reportDetails} onChange={(e) => setReportDetails(e.target.value)} placeholder="اشرح المشكلة..." className="w-full rounded-xl p-3 text-sm bg-slate-100 dark:bg-obsidian-850 border border-white/10" />
           <Button type="submit" variant="danger" className="w-full">إرسال البلاغ</Button>

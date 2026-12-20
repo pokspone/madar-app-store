@@ -2,6 +2,7 @@ export type Role = 'OWNER' | 'ADMIN' | 'MODERATOR' | 'DEVELOPER' | 'USER';
 export type AppStatus = 'PENDING_REVIEW' | 'PUBLISHED' | 'REJECTED' | 'HIDDEN' | 'SUSPENDED';
 export type DeveloperStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SUSPENDED';
 export type PackageFormat = 'APK' | 'AAB' | 'XAPK';
+export type AppType = 'APP' | 'GAME';
 
 export interface User {
   id: string;
@@ -41,6 +42,8 @@ export interface Category {
   color: string;
   order: number;
   isActive: boolean;
+  parentId?: string | null;
+  kind?: 'APP' | 'GAME' | 'BOTH';
 }
 
 export interface AppVersion {
@@ -65,6 +68,7 @@ export interface AppItem {
   id: string;
   slug: string;
   packageName?: string;
+  appType?: AppType;
   name: string;
   shortDescription: string;
   fullDescription: string;
@@ -73,6 +77,7 @@ export interface AppItem {
   screenshots: string[];
   previewVideoUrl?: string;
   categoryId: string;
+  subcategoryId?: string;
   developerId: string;
   developerName: string;
   status: AppStatus;
@@ -80,6 +85,9 @@ export interface AppItem {
   isMod?: boolean;
   modFeatures?: string[];
   abiArch?: string;
+  extraInfo?: string;
+  linkStatus?: 'OK' | 'BROKEN' | 'UNCHECKED';
+  lastLinkCheck?: string;
   isFeatured: boolean;
   isEditorsChoice: boolean;
   isTrending: boolean;

@@ -19,9 +19,7 @@ class StorageService {
         { method: 'POST', token, body: JSON.stringify({ bucket: 'app-packages', filePath: objectKey }) }
       );
       onProgress?.(55);
-      const { error } = await supabase.storage
-        .from('app-packages')
-        .uploadToSignedUrl(signed.path, signed.token, file);
+      const { error } = await supabase.storage.from('app-packages').uploadToSignedUrl(signed.path, signed.token, file);
       if (error) throw new Error(error.message);
       onProgress?.(100);
       return { objectKey: signed.path, cdnUrl: signed.path, sha256Placeholder: 'verified-on-upload' };
@@ -31,11 +29,7 @@ class StorageService {
       await new Promise((r) => setTimeout(r, 100));
       onProgress?.(step);
     }
-    return {
-      objectKey,
-      cdnUrl: `https://cdn.madar-store.local/${objectKey}`,
-      sha256Placeholder: `pending-server-hash-${Date.now()}`,
-    };
+    return { objectKey, cdnUrl: `https://cdn.madar-store.local/${objectKey}`, sha256Placeholder: `pending-${Date.now()}` };
   }
 
   async uploadImage(
@@ -50,14 +44,11 @@ class StorageService {
         '/api/developer/signed-upload',
         { method: 'POST', token, body: JSON.stringify({ bucket: 'app-assets', filePath }) }
       );
-      const { error } = await supabase.storage
-        .from('app-assets')
-        .uploadToSignedUrl(signed.path, signed.token, file);
+      const { error } = await supabase.storage.from('app-assets').uploadToSignedUrl(signed.path, signed.token, file);
       if (error) throw new Error(error.message);
       const { data } = supabase.storage.from('app-assets').getPublicUrl(signed.path);
       return { cdnUrl: data.publicUrl };
     }
-
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => (typeof reader.result === 'string' ? resolve({ cdnUrl: reader.result }) : reject(new Error('فشل قراءة الصورة')));
@@ -66,11 +57,10 @@ class StorageService {
     });
   }
 
-  async getSignedDownloadUrl(appId: string, versionId: string, fallbackUrl: string): Promise<string> {
+  async getSignedDownloadUrl(appId: string, versionId: string, fallbackUrl: string, token?: string | null): Promise<string> {
     if (isLiveMode) {
       const res = await httpRequest<{ downloadUrl: string }>(`/api/apps/${appId}/download`, {
-        method: 'POST',
-        body: JSON.stringify({ versionId }),
+        method: 'POST', token, body: JSON.stringify({ versionId }),
       });
       return res.downloadUrl || fallbackUrl;
     }
