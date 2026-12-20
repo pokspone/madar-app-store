@@ -1,0 +1,21 @@
+:root {
+  --surface-bg: #f8fafc;
+  --surface-card: rgba(255, 255, 255, 0.85);
+  --surface-border: rgba(15, 23, 42, 0.08);
+  --surface-glass: rgba(255, 255, 255, 0.72);
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --accent-primary: #4f46e5;
+  --accent-secondary: #10b981;
+}
+
+html.dark {
+  --surface-bg: #07090f;
+  --surface-card: rgba(19, 25, 38, 0.78);
+  --surface-border: rgba(255, 255, 255, 0.08);
+  --surface-glass: rgba(13, 17, 26, 0.76);
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --accent-primary: #6366f1;
+  --accent-secondary: #34d399;
+}

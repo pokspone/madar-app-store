@@ -1,0 +1,5 @@
+CREATE TYPE user_role AS ENUM ('OWNER', 'ADMIN', 'MODERATOR', 'DEVELOPER', 'USER');
+CREATE TYPE app_status AS ENUM ('PENDING_REVIEW', 'PUBLISHED', 'REJECTED', 'HIDDEN', 'SUSPENDED');
+CREATE TABLE users (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), name TEXT NOT NULL, username TEXT UNIQUE NOT NULL, email TEXT UNIQUE NOT NULL, role user_role NOT NULL DEFAULT 'USER', is_banned BOOLEAN DEFAULT FALSE, created_at TIMESTAMPTZ DEFAULT NOW());
+CREATE TABLE categories (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), slug TEXT UNIQUE NOT NULL, name_ar TEXT NOT NULL, name_en TEXT NOT NULL, color TEXT DEFAULT '#6366f1', sort_order INT DEFAULT 0, is_active BOOLEAN DEFAULT TRUE);
+CREATE TABLE apps (id UUID PRIMARY KEY DEFAULT gen_random_uuid(), slug TEXT UNIQUE NOT NULL, name TEXT NOT NULL, short_description TEXT NOT NULL, full_description TEXT NOT NULL, icon_url TEXT NOT NULL, category_id UUID REFERENCES categories(id), status app_status DEFAULT 'PENDING_REVIEW', downloads_count BIGINT DEFAULT 0, created_at TIMESTAMPTZ DEFAULT NOW());
