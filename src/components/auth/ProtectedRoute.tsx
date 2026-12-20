@@ -11,11 +11,8 @@ export const ProtectedRoute: React.FC<{ children: React.ReactNode; allowedRoles?
 
   if (authLoading) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center gap-4 animate-fade-in">
-        <img src="/nexmod-logo.png" alt="NEXMOD STORE" onError={(e) => { e.currentTarget.style.display = 'none'; }}
-          className="w-24 h-24 rounded-3xl object-cover ring-2 ring-brand-500/60 shadow-glow animate-pulse" />
-        <div className="w-8 h-8 rounded-full border-3 border-brand-500 border-t-transparent animate-spin" />
-        <p className="text-xs font-bold tracking-widest text-brand-400">NEXMOD STORE</p>
+      <div className="min-h-[60vh] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-4 border-brand-500 border-t-transparent animate-spin" />
       </div>
     );
   }

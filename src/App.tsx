@@ -16,6 +16,7 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { Button } from '@/components/ui/Button';
 import { AppCardSkeleton } from '@/components/ui/Skeleton';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
+import { SplashScreen } from '@/components/ui/SplashScreen';
 
 const SearchPage = lazy(() => import('@/pages/SearchPage').then((m) => ({ default: m.SearchPage })));
 const AppDetailsPage = lazy(() => import('@/pages/AppDetailsPage').then((m) => ({ default: m.AppDetailsPage })));
@@ -30,45 +31,47 @@ const PageLoader = () => (
 );
 
 export const App: React.FC = () => (
-  <ErrorBoundary><ThemeProvider>
-    <ToastProvider>
-      <AuthProvider>
-        <StoreProvider>
-          <BrowserRouter>
-            <Suspense fallback={<PageLoader />}>
-              <Routes>
-                <Route element={<MainLayout />}>
-                  {/* صفحات الدخول والمعلومات العامة */}
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="/faq" element={<FaqPage />} />
-                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
-                  <Route path="/terms" element={<TermsPage />} />
-                  <Route path="/support" element={<SupportContactPage />} />
+  <ErrorBoundary>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <StoreProvider>
+            <SplashScreen>
+              <BrowserRouter>
+                <Suspense fallback={<PageLoader />}>
+                  <Routes>
+                    <Route element={<MainLayout />}>
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/register" element={<RegisterPage />} />
+                      <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+                      <Route path="/about" element={<AboutPage />} />
+                      <Route path="/faq" element={<FaqPage />} />
+                      <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                      <Route path="/terms" element={<TermsPage />} />
+                      <Route path="/support" element={<SupportContactPage />} />
 
-                  {/* جميع صفحات المتجر محمية بإجبارية تسجيل الدخول أولاً */}
-                  <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
-                  <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
-                  <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
-                  <Route path="/category/:slug" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
-                  <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
-                  <Route path="/app/:slug" element={<ProtectedRoute><AppDetailsPage /></ProtectedRoute>} />
-                  <Route path="/compare" element={<ProtectedRoute><ComparePage /></ProtectedRoute>} />
-                  <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
-                  <Route path="/developer" element={<ProtectedRoute allowedRoles={['OWNER', 'ADMIN', 'DEVELOPER']}><DeveloperPortalPage /></ProtectedRoute>} />
-                  <Route path="/admin" element={<ProtectedRoute allowedRoles={['OWNER', 'ADMIN', 'MODERATOR']}><AdminPanelPage /></ProtectedRoute>} />
+                      <Route path="/" element={<ProtectedRoute><HomePage /></ProtectedRoute>} />
+                      <Route path="/explore" element={<ProtectedRoute><ExplorePage /></ProtectedRoute>} />
+                      <Route path="/categories" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
+                      <Route path="/category/:slug" element={<ProtectedRoute><CategoriesPage /></ProtectedRoute>} />
+                      <Route path="/search" element={<ProtectedRoute><SearchPage /></ProtectedRoute>} />
+                      <Route path="/app/:slug" element={<ProtectedRoute><AppDetailsPage /></ProtectedRoute>} />
+                      <Route path="/compare" element={<ProtectedRoute><ComparePage /></ProtectedRoute>} />
+                      <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+                      <Route path="/developer" element={<ProtectedRoute allowedRoles={['OWNER', 'ADMIN', 'DEVELOPER']}><DeveloperPortalPage /></ProtectedRoute>} />
+                      <Route path="/admin" element={<ProtectedRoute allowedRoles={['OWNER', 'ADMIN', 'MODERATOR']}><AdminPanelPage /></ProtectedRoute>} />
 
-                  <Route path="*" element={<EmptyState title="404 — الصفحة غير موجودة" description="تأكد من الرابط." action={<Link to="/"><Button>الرئيسية</Button></Link>} />} />
-                </Route>
-              </Routes>
-            </Suspense>
-          </BrowserRouter>
-        </StoreProvider>
-      </AuthProvider>
-    </ToastProvider>
-  </ThemeProvider></ErrorBoundary>
+                      <Route path="*" element={<EmptyState title="404 — الصفحة غير موجودة" description="تأكد من الرابط." action={<Link to="/"><Button>الرئيسية</Button></Link>} />} />
+                    </Route>
+                  </Routes>
+                </Suspense>
+              </BrowserRouter>
+            </SplashScreen>
+          </StoreProvider>
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
+  </ErrorBoundary>
 );
 
 export default App;

@@ -1,10 +1,18 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Clock, Flame, Gamepad2, Search, Shield, Smartphone, Sparkles, Star, Trophy } from 'lucide-react';
+import {
+  ChevronLeft, Clock, Dices, Flame, Gamepad2, MessageSquarePlus,
+  Search, Shield, Smartphone, Sparkles, Star, Trophy, Zap,
+} from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { useStore } from '@/context/StoreContext';
+import { useToast } from '@/context/ToastContext';
+import { httpRequest } from '@/services/httpClient';
+import { isLiveMode } from '@/services/supabase';
 import { AppCard } from '@/components/apps/AppCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { Modal } from '@/components/ui/Modal';
 import { AppCardSkeleton } from '@/components/ui/Skeleton';
 import { AppItem } from '@/types/domain';
 
@@ -35,14 +43,21 @@ const CarouselSection: React.FC<{ title: string; icon: React.ReactNode; apps: Ap
 };
 
 export const HomePage: React.FC = () => {
+  const { accessToken } = useAuth();
   const { apps, categories, banners, favorites, downloadHistory, loadingStore, addSearchQuery } = useStore();
+  const { showToast } = useToast();
   const [heroSearch, setHeroSearch] = useState('');
   const [bannerIdx, setBannerIdx] = useState(0);
   const [chartType, setChartType] = useState<'GAME' | 'APP'>('GAME');
+  const [reqOpen, setReqOpen] = useState(false);
+  const [reqName, setReqName] = useState('');
+  const [reqDetails, setReqDetails] = useState('');
+  const [sendingReq, setSendingReq] = useState(false);
   const navigate = useNavigate();
 
   const pub = useMemo(() => apps.filter((a) => a.status === 'PUBLISHED').sort((a, b) => a.sortOrder - b.sortOrder), [apps]);
   const activeBanners = useMemo(() => banners.filter((b) => b.isActive).sort((a, b) => a.order - b.order), [banners]);
+  const latestUpdate = useMemo(() => [...pub].sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt))[0], [pub]);
 
   const suggestions = useMemo(() => {
     const q = heroSearch.trim().toLowerCase();
@@ -62,10 +77,50 @@ export const HomePage: React.FC = () => {
     return (matching.length > 0 ? matching : [...pub].sort((a, b) => b.ratingAvg - a.ratingAvg)).slice(0, 8);
   }, [pub, favorites, downloadHistory]);
 
+  const handleSurpriseMe = () => {
+    const pool = pub.filter((a) => a.isMod);
+    const list = pool.length > 0 ? pool : pub;
+    if (list.length === 0) return showToast('لا توجد تطبيقات منشورة بعد.', 'info');
+    const pick = list[Math.floor(Math.random() * list.length)];
+    navigate(`/app/${pick.slug}`);
+  };
+
+  const handleRequestSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSendingReq(true);
+    try {
+      if (isLiveMode && accessToken) {
+        await httpRequest('/api/user/request-app', {
+          method: 'POST', token: accessToken, body: JSON.stringify({ appName: reqName, details: reqDetails }),
+        });
+      }
+      setReqOpen(false); setReqName(''); setReqDetails('');
+      showToast('تم إرسال طلبك للإدارة بنجاح! سنعمل على إضافته قريباً.', 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'تعذر إرسال الطلب.', 'error');
+    } finally { setSendingReq(false); }
+  };
+
   const currentBanner = activeBanners[bannerIdx] || activeBanners[0];
 
   return (
-    <div className="space-y-8 animate-fade-in min-w-0">
+    <div className="space-y-7 animate-fade-in min-w-0">
+      {/* Live Updates Ticker */}
+      {latestUpdate && (
+        <Link to={`/app/${latestUpdate.slug}`}
+          className="glass-panel rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 border-brand-500/25 hover:border-brand-500/50 transition-colors">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-400 text-[10px] font-extrabold shrink-0">
+              <Zap className="w-3 h-3" /> جديد الآن
+            </span>
+            <p className="text-xs font-bold truncate">
+              {latestUpdate.name} — الإصدار v{latestUpdate.currentVersion.versionName} ({latestUpdate.currentVersion.format})
+            </p>
+          </div>
+          <ChevronLeft className="w-4 h-4 text-slate-400 shrink-0" />
+        </Link>
+      )}
+
       {/* Spotlight Banner */}
       {currentBanner && (
         <section className="relative rounded-[2rem] overflow-hidden min-h-[230px] sm:min-h-[320px] flex items-end shadow-glass border border-white/10">
@@ -131,6 +186,18 @@ export const HomePage: React.FC = () => {
         ))}
       </section>
 
+      {/* Surprise Me + Request App Action Bar */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button onClick={handleSurpriseMe} className="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-brand-500/50 active:scale-[0.99] transition-all text-right">
+          <div className="min-w-0"><p className="font-extrabold text-sm truncate">فاجئني بلعبة أو تطبيق MOD!</p><p className="text-[11px] text-slate-400 truncate">اختيار عشوائي سريع من أفضل النسخ</p></div>
+          <span className="p-2.5 rounded-xl bg-brand-600/20 text-brand-400 shrink-0"><Dices className="w-5 h-5" /></span>
+        </button>
+        <button onClick={() => setReqOpen(true)} className="glass-panel rounded-2xl p-3.5 flex items-center justify-between gap-3 hover:border-emerald-500/50 active:scale-[0.99] transition-all text-right">
+          <div className="min-w-0"><p className="font-extrabold text-sm truncate">ملقتش لعبتك؟ اطلبها الآن!</p><p className="text-[11px] text-slate-400 truncate">ارسل اسم أي تطبيق أو لعبة ونضيفهولك</p></div>
+          <span className="p-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 shrink-0"><MessageSquarePlus className="w-5 h-5" /></span>
+        </button>
+      </section>
+
       {/* Categories Chips */}
       <section className="space-y-3">
         <div className="flex items-center justify-between">
@@ -151,7 +218,6 @@ export const HomePage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">{[1, 2, 3].map((i) => <AppCardSkeleton key={i} />)}</div>
       ) : (
         <>
-          {/* Top Charts Ranked Section */}
           {pub.length > 0 && (
             <section className="space-y-3.5">
               <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -181,6 +247,15 @@ export const HomePage: React.FC = () => {
           <CarouselSection title="موصى بها لك" icon={<Star className="w-5 h-5 text-amber-400" />} apps={recommended} viewAllTo="/explore?tab=recommended" />
         </>
       )}
+
+      {/* Request App Modal */}
+      <Modal isOpen={reqOpen} onClose={() => setReqOpen(false)} title="اطلب تطبيق أو لعبة جديدة">
+        <form onSubmit={handleRequestSubmit} className="space-y-4">
+          <input required value={reqName} onChange={(e) => setReqName(e.target.value)} placeholder="اسم اللعبة أو التطبيق المطلوب" className="w-full rounded-xl p-3 text-sm bg-slate-100 dark:bg-obsidian-850 border border-white/10" />
+          <textarea rows={3} value={reqDetails} onChange={(e) => setReqDetails(e.target.value)} placeholder="ملاحظات التعديل المطلوب أو رابط Google Play (اختياري)..." className="w-full rounded-xl p-3 text-sm bg-slate-100 dark:bg-obsidian-850 border border-white/10" />
+          <Button type="submit" loading={sendingReq} className="w-full">إرسال الطلب للإدارة</Button>
+        </form>
+      </Modal>
     </div>
   );
 };

@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, GitCompare, Heart, Sparkles, Star } from 'lucide-react';
+import { CheckCircle2, Download, GitCompare, Heart, RefreshCw, Sparkles, Star } from 'lucide-react';
 import { AppItem } from '@/types/domain';
 import { useStore } from '@/context/StoreContext';
 import { useToast } from '@/context/ToastContext';
@@ -16,13 +16,19 @@ interface AppCardProps {
 }
 
 export const AppCard: React.FC<AppCardProps> = ({ app, variant = 'card', rank }) => {
-  const { categories, favorites, compareIds, toggleFavorite, toggleCompare, recordDownload } = useStore();
+  const { categories, favorites, compareIds, downloadHistory, toggleFavorite, toggleCompare, recordDownload } = useStore();
   const { showToast } = useToast();
   const [imgSrc, setImgSrc] = useState(app.iconUrl || FALLBACK_ICON);
 
   const category = categories.find((c) => c.id === app.categoryId);
   const isFav = favorites.includes(app.id);
   const isCompared = compareIds.includes(app.id);
+
+  const dlState = useMemo(() => {
+    const prev = downloadHistory.find((d) => d.appId === app.id);
+    if (!prev) return 'NONE';
+    return prev.versionName !== app.currentVersion.versionName ? 'UPDATE' : 'INSTALLED';
+  }, [downloadHistory, app.id, app.currentVersion.versionName]);
 
   const onDownload = (e: React.MouseEvent) => {
     e.preventDefault(); e.stopPropagation();
@@ -42,8 +48,7 @@ export const AppCard: React.FC<AppCardProps> = ({ app, variant = 'card', rank })
             {rank}
           </span>
         )}
-        <img src={imgSrc} alt={app.name} onError={() => setImgSrc(FALLBACK_ICON)}
-          className="w-14 h-14 rounded-2xl object-cover shrink-0 ring-1 ring-white/10" />
+        <img src={imgSrc} alt={app.name} onError={() => setImgSrc(FALLBACK_ICON)} className="w-14 h-14 rounded-2xl object-cover shrink-0 ring-1 ring-white/10" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5 min-w-0">
             <h3 className="font-bold text-sm truncate group-hover:text-brand-400">{app.name}</h3>
@@ -52,15 +57,13 @@ export const AppCard: React.FC<AppCardProps> = ({ app, variant = 'card', rank })
           <p className="text-[11px] text-slate-400 truncate">{category?.nameAr || app.developerName}</p>
           <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
             <span className="inline-flex items-center gap-0.5 font-bold text-amber-400"><Star className="w-3 h-3 fill-amber-400" />{app.ratingAvg.toFixed(1)}</span>
-            <span>•</span>
-            <span className="truncate">{app.currentVersion.sizeLabel}</span>
-            <span>•</span>
-            <span className="truncate">{formatDownloads(app.downloadsCount)}</span>
+            <span>•</span><span className="truncate">{app.currentVersion.sizeLabel}</span>
+            <span>•</span><span className="truncate">{formatDownloads(app.downloadsCount)}</span>
           </div>
         </div>
         <button onClick={onDownload} disabled={app.isDownloadDisabled}
-          className="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-extrabold shrink-0 shadow-glow disabled:opacity-40">
-          {app.isDownloadDisabled ? 'مغلق' : 'تثبيت'}
+          className={`px-3.5 py-2 rounded-xl text-white text-xs font-extrabold shrink-0 shadow-glow disabled:opacity-40 ${dlState === 'UPDATE' ? 'bg-emerald-600 hover:bg-emerald-500' : 'bg-brand-600 hover:bg-brand-500'}`}>
+          {app.isDownloadDisabled ? 'مغلق' : dlState === 'UPDATE' ? 'تحديث' : dlState === 'INSTALLED' ? 'محمّل ✓' : 'تثبيت'}
         </button>
       </Link>
     );
@@ -86,7 +89,7 @@ export const AppCard: React.FC<AppCardProps> = ({ app, variant = 'card', rank })
             <div className="flex items-center gap-1.5 mt-2 flex-wrap">
               <span className="inline-flex items-center gap-0.5 text-xs font-bold text-amber-400"><Star className="w-3.5 h-3.5 fill-amber-400" />{app.ratingAvg.toFixed(1)}</span>
               <span className="text-[11px] text-slate-400">• {formatDownloads(app.downloadsCount)}</span>
-              {category && <Badge tone="slate" className="max-w-[110px] truncate">{category.nameAr}</Badge>}
+              {category && <Badge tone="slate" className="max-w-[100px] truncate">{category.nameAr}</Badge>}
             </div>
           </div>
         </div>
@@ -95,9 +98,9 @@ export const AppCard: React.FC<AppCardProps> = ({ app, variant = 'card', rank })
 
       <div className="flex items-center justify-between gap-2 pt-2.5 border-t border-slate-200/70 dark:border-white/10">
         <button onClick={onDownload} disabled={app.isDownloadDisabled}
-          className="flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-gradient-to-l from-brand-600 to-brand-500 hover:brightness-110 text-white text-xs font-extrabold shadow-glow disabled:opacity-40 truncate">
-          <Download className="w-3.5 h-3.5 shrink-0" />
-          <span className="truncate">{app.isDownloadDisabled ? 'معطّل' : `تحميل ${app.currentVersion.format} (${app.currentVersion.sizeLabel})`}</span>
+          className={`flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-white text-xs font-extrabold shadow-glow disabled:opacity-40 truncate ${dlState === 'UPDATE' ? 'bg-gradient-to-l from-emerald-600 to-emerald-500' : 'bg-gradient-to-l from-brand-600 to-brand-500 hover:brightness-110'}`}>
+          {dlState === 'UPDATE' ? <RefreshCw className="w-3.5 h-3.5 shrink-0" /> : dlState === 'INSTALLED' ? <CheckCircle2 className="w-3.5 h-3.5 shrink-0" /> : <Download className="w-3.5 h-3.5 shrink-0" />}
+          <span className="truncate">{app.isDownloadDisabled ? 'معطّل' : dlState === 'UPDATE' ? `تحديث ↑ (${app.currentVersion.sizeLabel})` : dlState === 'INSTALLED' ? 'محمّل ✓' : `تحميل ${app.currentVersion.format} (${app.currentVersion.sizeLabel})`}</span>
         </button>
         <button onClick={(e) => { e.preventDefault(); e.stopPropagation(); toggleFavorite(app.id); showToast(isFav ? 'أُزيل من المفضلة' : 'أُضيف للمفضلة', 'info'); }}
           className={`p-2.5 rounded-xl border shrink-0 ${isFav ? 'bg-rose-500/15 border-rose-500/30 text-rose-500' : 'border-white/10 text-slate-400 hover:text-rose-400'}`} aria-label="المفضلة">

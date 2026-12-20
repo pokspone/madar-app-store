@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { BellRing, CheckCircle2, Cpu, Download, Flag, GitCompare, Heart, History, Info, Package, PlayCircle, ShieldCheck, Sparkles, Star } from 'lucide-react';
+import { BellRing, CheckCircle2, Copy, Cpu, Download, Flag, GitCompare, Heart, History, Info, Package, PlayCircle, Share2, ShieldCheck, Sparkles, Star } from 'lucide-react';
 import { useStore } from '@/context/StoreContext';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
@@ -56,6 +56,15 @@ export const AppDetailsPage: React.FC = () => {
   const isFav = favorites.includes(app.id);
   const isFollowed = follows.includes(app.id);
   const isCompared = compareIds.includes(app.id);
+
+  const handleShare = async () => {
+    const shareData = { title: app.name, text: app.shortDescription, url: window.location.href };
+    if (navigator.share) {
+      try { await navigator.share(shareData); return; } catch {}
+    }
+    navigator.clipboard?.writeText(window.location.href);
+    showToast('تم نسخ رابط التطبيق للمشاركة!', 'success');
+  };
 
   const handleDownload = async () => {
     if (app.isDownloadDisabled || downloading) return showToast('التحميل غير متاح حالياً.', 'error');
@@ -125,6 +134,7 @@ export const AppDetailsPage: React.FC = () => {
               </Button>
               <Button variant="secondary" onClick={() => { const r = toggleCompare(app.id); showToast(r.error || (isCompared ? 'أُزيل من المقارنة' : 'أُضيف للمقارنة'), r.error ? 'error' : 'info'); }}
                 icon={<GitCompare className="w-4 h-4" />} aria-label="مقارنة" />
+              <Button variant="secondary" onClick={handleShare} icon={<Share2 className="w-4 h-4" />} aria-label="مشاركة" />
               <Button variant="ghost" onClick={() => setReportOpen(true)} icon={<Flag className="w-4 h-4 text-rose-500" />} aria-label="إبلاغ" />
             </div>
             {dlProgress > 0 && (
@@ -201,7 +211,7 @@ export const AppDetailsPage: React.FC = () => {
         <GlassCard className="space-y-3 h-fit min-w-0">
           <h2 className="text-base sm:text-lg font-extrabold flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-emerald-500" /> المواصفات التقنية</h2>
           <ul className="space-y-2 text-xs sm:text-sm text-slate-400">
-            {app.packageName && <li className="flex items-center gap-2 min-w-0"><Package className="w-4 h-4 text-brand-400 shrink-0" /><span className="break-all">{app.packageName}</span></li>}
+            {app.packageName && <li className="flex items-center justify-between gap-2 min-w-0"><span className="flex items-center gap-2 min-w-0"><Package className="w-4 h-4 text-brand-400 shrink-0" /><span className="break-all">{app.packageName}</span></span><button onClick={() => { navigator.clipboard?.writeText(app.packageName!); showToast('تم نسخ اسم الحزمة', 'info'); }} className="p-1.5 rounded-lg hover:bg-white/10 shrink-0" aria-label="نسخ"><Copy className="w-3.5 h-3.5" /></button></li>}
             {app.abiArch && <li className="flex items-center gap-2"><Cpu className="w-4 h-4 text-brand-400 shrink-0" /><span>{app.abiArch}</span></li>}
             {app.requirements.map((req, idx) => <li key={idx} className="flex items-center gap-2"><CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" /><span>{req}</span></li>)}
             <li className="text-xs pt-2 break-all">SHA-256: {activeVer.sha256Checksum}</li>
